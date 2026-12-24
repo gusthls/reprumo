@@ -43,9 +43,12 @@ Para parar os servidores, use `Ctrl+C` nos terminais ou termine as tarefas.
 ## PostgreSQL e Flyway
 
 As migracoes SQL ficam em `backend/src/main/resources/db/migration/`.
-A primeira, `V1__create_application_schema.sql`, cria o schema `reprumo`, sem
-inventar tabelas de negocio. Nas proximas migracoes, use nomes como
-`V2__create_nome_da_tabela.sql` e qualifique as tabelas com `reprumo.nome_da_tabela`.
+A primeira, `V1__create_application_schema.sql`, cria o schema `reprumo`.
+A segunda, `V2__create_exercise.sql`, cria o catalogo inicial de exercicios.
+A terceira, `V3__create_app_user.sql`, cria os usuarios com e-mail unico e hash
+de senha, sem implementar login ou sessoes.
+Nas proximas migracoes, incremente a versao e qualifique as tabelas com
+`reprumo.nome_da_tabela`.
 
 O Flyway executa automaticamente ao iniciar o Spring. O historico fica na tabela
 `flyway_schema_history` do schema padrao da conexao (neste ambiente, `reprumo`).
@@ -75,12 +78,92 @@ cd backend
 ./mvnw verify
 ```
 
-Os testes do backend usam H2 em memoria no perfil `test`, sem alterar seu
-PostgreSQL. A compatibilidade com PostgreSQL tambem deve ser conferida iniciando
-o backend no container e verificando a migracao nos logs.
+Os testes padrao do backend usam H2 em memoria no perfil `test`, sem alterar seu
+PostgreSQL. Para validar tambem a migracao e a persistencia no PostgreSQL do
+Dev Container:
+
+```bash
+cd backend
+REPRUMO_POSTGRES_TEST=true ./mvnw -Dtest=ExercisePostgresTests,UserPostgresTests test
+```
+
+Esses testes aplicam as migracoes pendentes ao banco configurado pelas variaveis
+`SPRING_DATASOURCE_*`. Os registros criados durante os testes sofrem rollback; as
+migracoes permanecem aplicadas. Execute apenas em um banco de desenvolvimento.
 
 ```bash
 cd frontend
 npm test -- --watch=false
 npm run build
 ```
+
+## Exercicios: estrutura inicial
+
+Nesta etapa, o backend oferece um modelo imutavel, validacao com Jakarta
+Validation, servico de criacao transacional e repositorio JDBC. Ainda nao existem
+endpoints de exercicios; autenticacao ficara em outra branch.
+
+A tabela `reprumo.exercise` ainda nao possui vinculo com usuarios. Cada usuario
+tera seus proprios exercicios; esse vinculo sera adicionado em outra migracao,
+antes de disponibilizar endpoints de exercicios. Atualmente, a tabela possui:
+
+- `id`: UUID gerado pelo backend.
+- `name`: obrigatorio, ate 120 caracteres, sem espacos nas extremidades.
+- `description`: opcional, ate 1000 caracteres.
+- `load_convention`: `PER_DUMBBELL` (carga por halter), `TOTAL_BARBELL` (carga
+  total da barra) ou `MACHINE_DISPLAY` (valor indicado na maquina).
+- `load_unit`: `KG`, definida pelo backend para manter a unidade consistente.
+- `created_at` e `updated_at`: instantes em UTC, iguais na criacao.
+
+Exercicios com o mesmo nome sao permitidos: equipamentos e convencoes de carga
+podem ser diferentes. Nao existem dados de repeticoes, series, cargas realizadas
+ou progressao nessa tabela. Esses dados pertencerao aos planos e sessoes de
+treino, sem misturar o cadastro com o historico.
+
+## Cadastro de usuarios
+
+O unico endpoint de usuarios nesta etapa e `POST /api/users`. O cadastro recebe
+`name` (1 a 100 caracteres), `email` (ate 254 caracteres) e `password` (12 a 128
+caracteres). Nome e e-mail perdem espacos nas extremidades; o e-mail e convertido
+para minusculas e protegido por uma restricao unica no banco. A senha nao e
+normalizada nem truncada.
+
+O backend gera um UUID e retorna HTTP 201 com `id`, `name`, `email` e `createdAt`.
+Senhas e hashes nunca aparecem na resposta. A senha e armazenada usando Spring
+Security Crypto, com PBKDF2-HMAC-SHA256, 600.000 iteracoes e salt aleatorio de 16
+bytes. O identificador do algoritmo e persistido junto do hash para permitir
+evolucao futura.
+
+Para iniciar manualmente com Swagger habilitado:
+
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+A documentacao fica desabilitada sem o perfil `dev`. O servidor anunciado no
+OpenAPI pode ser configurado por `OPENAPI_SERVER_URL`. O HTTP local e apenas
+para desenvolvimento; ambientes publicados devem usar HTTPS.
+
+Exemplo de cadastro, com senha ficticia (troque-a para uso real):
+
+```bash
+curl -i http://localhost:8080/api/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Alex","email":"alex@example.com","password":"example-only-long-password"}'
+```
+
+Requisicoes invalidas retornam 400, e-mail duplicado retorna 409, e tipos de
+midia nao suportados retornam 415 ou 406. Os erros usam `application/problem+json`
+com `type`, `title`, `status`, `detail`, `instance` e `errors`, sem ecoar senhas
+ou detalhes internos de SQL. Campos desconhecidos sao rejeitados.
+
+O cadastro e publico e nao autentica o usuario. Nao existem login, tokens,
+listagem publica de usuarios ou vinculo de exercicios nesta entrega. Antes de
+publicar o endpoint, configure limites de requisicao/tentativas no gateway e
+HTTPS. Annotations OpenAPI nao garantem aprovacao em uma auditoria 42Crunch:
+o documento e o ambiente publicado precisam ser auditados com o perfil de
+regras desejado.
