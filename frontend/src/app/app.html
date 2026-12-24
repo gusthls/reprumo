@@ -1,0 +1,35 @@
+<main>
+  <p class="eyebrow">AMBIENTE DE DESENVOLVIMENTO</p>
+  <h1>RepRumo</h1>
+  <p class="intro">Angular + Spring Boot + PostgreSQL</p>
+
+  <section aria-label="Status dos servicos">
+    <article>
+      <h2>Frontend</h2>
+      <p class="status online">Angular em execucao</p>
+      <code>localhost:4200</code>
+    </article>
+    <article>
+      <h2>Backend e banco</h2>
+      <div aria-live="polite">
+        @switch (apiState()) {
+          @case ('loading') {
+            <p class="status">Verificando conexao...</p>
+          }
+          @case ('online') {
+            <p class="status online">API e PostgreSQL conectados</p>
+          }
+          @case ('offline') {
+            <p class="status offline" role="alert">
+              API ou banco indisponivel. Confira o backend na porta 8080 e recarregue a pagina.
+            </p>
+          }
+        }
+      </div>
+      <code>localhost:8080</code>
+    </article>
+  </section>
+
+  <p>As migracoes do banco sao executadas pelo Flyway ao iniciar o backend.</p>
+</main>
+<router-outlet />
