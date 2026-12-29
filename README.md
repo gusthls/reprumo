@@ -46,10 +46,11 @@ cd frontend
 npm start
 ```
 
-O frontend consulta `/api/health` usando um proxy de desenvolvimento para a porta
-8080. Assim, nao e necessario liberar CORS para desenvolver. A pagina inicial
-mostra se a API e o banco estao acessiveis. Em producao, configure o servidor para
-encaminhar `/api` ao backend; o proxy do Angular so funciona com `npm start`.
+O frontend usa um proxy de desenvolvimento de `/api` para a porta 8080.
+Assim, nao e necessario liberar CORS para desenvolver. A pagina inicial abre
+o cadastro em `/cadastro`; o diagnostico da API e do banco fica em `/status`.
+Em producao, configure o servidor para encaminhar `/api` ao backend e as rotas
+do frontend para `index.html`; o proxy do Angular so funciona com `npm start`.
 
 Para parar os servidores, use `Ctrl+C` nos terminais ou termine as tarefas.
 
@@ -113,6 +114,38 @@ cd frontend
 npm test -- --watch=false
 npm run build
 ```
+
+## Frontend: cadastro de usuario
+
+O frontend utiliza Angular Material/CDK 22, com tema claro azul e fontes locais
+do sistema (sem depender de Google Fonts). O Vite esta declarado como dependencia
+de desenvolvimento para atender ao peer dependency do Vitest. Depois de atualizar
+a branch, execute `npm ci` em `frontend/` para sincronizar as dependencias.
+
+O cadastro usa uma coluna, sem card ou elementos decorativos de landing page.
+Campos e botoes sao ajustados pelas APIs publicas de tema do Material; os campos
+possuem labels externos, erros associados ao input e foco no primeiro campo
+invalido ao enviar. O controle de visibilidade alterna as duas senhas sem enviar
+o formulario. A navegacao de diagnostico fica no rodape, em `/status`.
+
+- Acesse http://localhost:4200/cadastro com o frontend e o backend iniciados.
+- Preencha nome, e-mail, senha de 12 a 128 caracteres e confirmacao de senha.
+- O formulario remove espacos nas extremidades de nome/e-mail, normaliza o
+  e-mail para minusculas e preserva a senha exatamente como digitada.
+- A confirmacao e validada somente no cliente; o POST `/api/users` envia apenas
+  `name`, `email` e `password`. As validacoes do backend continuam obrigatorias.
+- Durante o envio, os campos e o botao ficam desabilitados para evitar duplicacao.
+- Sucesso limpa os campos, inclusive as senhas, e exibe uma confirmacao sem
+  autenticar automaticamente. A tela de login fica para a proxima etapa.
+- E-mail duplicado (409), validacao recusada (400), falha de rede e erro do servidor
+  recebem mensagens explicitas. Detalhes internos da API nao sao exibidos.
+- Nenhum dado de cadastro, senha ou token e salvo no localStorage/sessionStorage.
+  Em producao, HTTPS e obrigatorio para proteger as credenciais em transito.
+
+Para testar manualmente: envie campos invalidos, use senhas diferentes, conclua
+um cadastro e repita o e-mail para conferir o 409. Pare o backend para testar
+indisponibilidade. Uma resposta perdida nao garante que o servidor deixou de
+criar a conta; tentar novamente pode retornar e-mail ja cadastrado.
 
 ## Exercicios privados
 
