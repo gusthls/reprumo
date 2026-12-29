@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 
 @Configuration(proxyBeanMethods = false)
@@ -19,7 +21,9 @@ public class OpenApiConfiguration {
 	OpenAPI openApi(@Value("${app.openapi.server-url}") String serverUrl) {
 		return new OpenAPI()
 				.info(new Info().title("RepRumo API").version("1.0.0")
-						.description("User registration API. Authentication and access tokens are not implemented yet."))
+						.description("User registration and bearer token authentication API."))
+				.components(new Components().addSecuritySchemes("bearerAuth",
+						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
 				.servers(List.of(new Server().url(serverUrl).description("Development API")));
 	}
 }
