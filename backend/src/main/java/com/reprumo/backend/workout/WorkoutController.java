@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.reprumo.backend.workout.WorkoutModels.Progression;
@@ -50,8 +51,9 @@ public class WorkoutController {
 	}
 
 	@GetMapping("/routines")
-	public ResponseEntity<List<Routine>> list(JwtAuthenticationToken auth) {
-		return ok(service.list(user(auth)));
+	public ResponseEntity<List<Routine>> list(JwtAuthenticationToken auth,
+			@RequestParam(required = false) UUID parentId) {
+		return ok(service.list(user(auth), parentId));
 	}
 
 	@GetMapping("/routines/{routineId}")
