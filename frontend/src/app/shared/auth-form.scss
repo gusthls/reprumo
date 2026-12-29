@@ -6,13 +6,13 @@
   @include mat.form-field-overrides(
     (
       outlined-container-shape: 8px,
-      outlined-outline-color: #c5ccd6,
-      outlined-hover-outline-color: #738095,
-      outlined-focus-outline-color: #2558ba,
+      outlined-outline-color: var(--rr-input-border),
+      outlined-hover-outline-color: var(--rr-input-hover),
+      outlined-focus-outline-color: var(--rr-focus),
       outlined-focus-outline-width: 2px,
-      outlined-input-text-color: #172338,
-      outlined-input-text-placeholder-color: #757f8e,
-      outlined-caret-color: #2558ba,
+      outlined-input-text-color: var(--rr-text),
+      outlined-input-text-placeholder-color: var(--rr-placeholder),
+      outlined-caret-color: var(--rr-focus),
       container-height: 48px,
       container-vertical-padding: 12px,
       container-text-size: 16px,
@@ -25,8 +25,8 @@
   @include mat.button-overrides(
     (
       filled-container-shape: 8px,
-      filled-container-color: #2558ba,
-      filled-label-text-color: #fff,
+      filled-container-color: var(--rr-action),
+      filled-label-text-color: var(--rr-action-text),
       filled-container-height: 48px,
       filled-label-text-size: 15px,
       filled-label-text-weight: 600,
@@ -61,7 +61,7 @@ h1 {
 .form-header p,
 .success > p {
   margin: 0;
-  color: #5b6678;
+  color: var(--rr-muted);
   font-size: 0.9375rem;
   line-height: 1.65;
 }
@@ -74,7 +74,7 @@ form {
 
 .required-note {
   margin: 0 0 -4px;
-  color: #606a7b;
+  color: var(--rr-muted);
   font-size: 0.75rem;
 }
 
@@ -86,7 +86,7 @@ form {
 }
 
 label {
-  color: #2e3b50;
+  color: var(--rr-label);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.4;
@@ -127,8 +127,8 @@ mat-form-field {
 .account-note {
   margin: 18px 0 0;
   padding-top: 22px;
-  border-top: 1px solid #e3e7ed;
-  color: #606a7b;
+  border-top: 1px solid var(--rr-border);
+  color: var(--rr-muted);
   font-size: 0.8125rem;
   line-height: 1.7;
   text-align: center;
@@ -142,7 +142,7 @@ mat-form-field {
   justify-content: center;
   min-height: 48px;
   padding-inline: 8px;
-  color: #214da0;
+  color: var(--rr-link);
   font-weight: 600;
   text-underline-offset: 4px;
 }
@@ -153,10 +153,10 @@ mat-form-field {
   gap: 10px;
   margin-bottom: 24px;
   padding: 12px;
-  border: 1px solid #e7bdb7;
+  border: 1px solid var(--rr-error-border);
   border-radius: 8px;
-  background: #fff5f3;
-  color: #9c2920;
+  background: var(--rr-error-background);
+  color: var(--rr-error-text);
 
   svg {
     flex-shrink: 0;
@@ -181,20 +181,20 @@ mat-form-field {
   width: 48px;
   height: 48px;
   margin-bottom: 24px;
-  stroke: #276047;
+  stroke: var(--rr-success);
   stroke-width: 1.7;
   stroke-linecap: round;
 
   circle {
-    fill: #edf5f0;
-    stroke: #c2dace;
+    fill: var(--rr-success-background);
+    stroke: var(--rr-success-border);
   }
 }
 
 .next-step {
   margin-top: 28px;
   padding-top: 24px;
-  border-top: 1px solid #e3e7ed;
+  border-top: 1px solid var(--rr-border);
 
   h2 {
     margin: 0 0 8px;
@@ -204,7 +204,7 @@ mat-form-field {
 
   p {
     margin: 0;
-    color: #5b6678;
+    color: var(--rr-muted);
     font-size: 0.875rem;
     line-height: 1.7;
   }
