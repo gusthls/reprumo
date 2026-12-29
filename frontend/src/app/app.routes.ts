@@ -3,6 +3,11 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'cadastro' },
   {
+    path: 'login',
+    title: 'Entrar | RepRumo',
+    loadComponent: () => import('./login/login').then((module) => module.Login),
+  },
+  {
     path: 'cadastro',
     title: 'Criar conta | RepRumo',
     loadComponent: () =>
