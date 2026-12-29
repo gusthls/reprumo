@@ -1,129 +1,112 @@
 <main class="auth-layout" aria-labelledby="login-title">
-  @if (authenticated()) {
-    <section class="success" role="status" aria-live="polite">
-      <svg class="success-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <circle cx="24" cy="24" r="23" />
-        <path d="m15 24 6 6 12-13" />
-      </svg>
-      <h1 id="login-title">Login validado</h1>
-      <p>Seu e-mail e sua senha foram reconhecidos.</p>
-      <div class="next-step">
-        <h2>Próxima etapa: seus treinos</h2>
-        <p>A sessão e o acesso aos treinos serão conectados na próxima etapa.</p>
-        <p>Por enquanto, este login não mantém você conectado.</p>
-        <button
-          mat-flat-button
-          class="submit-button"
-          type="button"
-          (click)="authenticated.set(false)"
-        >
-          Voltar ao login
-        </button>
-      </div>
-    </section>
-  } @else {
-    <header class="form-header">
-      <h1 id="login-title">Entrar na sua conta</h1>
-      <p>Use seu e-mail e senha para entrar no RepRumo.</p>
-    </header>
+  <header class="form-header">
+    <h1 id="login-title">Entrar na sua conta</h1>
+    <p>Use seu e-mail e senha para entrar no RepRumo.</p>
+  </header>
 
-    @if (error()) {
-      <div class="error-summary" role="alert">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v6m0 3v1" />
-        </svg>
-        <p>{{ error() }}</p>
-      </div>
-    }
-
-    <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()" novalidate>
-      <div class="field">
-        <label for="login-email">E-mail</label>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <input
-            matInput
-            id="login-email"
-            type="email"
-            inputmode="email"
-            formControlName="email"
-            autocomplete="username"
-            placeholder="voce@exemplo.com"
-            autocapitalize="none"
-            spellcheck="false"
-            maxlength="254"
-            enterkeyhint="next"
-            (keydown.enter)="$event.preventDefault(); passwordInput.focus()"
-            (blur)="normalizeEmail()"
-            (input)="error.set('')"
-            required
-          />
-          <mat-error>Informe um e-mail válido, com até 254 caracteres.</mat-error>
-        </mat-form-field>
-      </div>
-
-      <div class="field">
-        <label for="login-password">Senha</label>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <input
-            matInput
-            #passwordInput
-            id="login-password"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-            placeholder="Sua senha"
-            enterkeyhint="go"
-            (input)="error.set('')"
-            required
-          />
-          <button
-            mat-icon-button
-            matSuffix
-            class="password-toggle"
-            type="button"
-            [disabled]="submitting()"
-            [attr.aria-pressed]="showPassword()"
-            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
-            [matTooltip]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
-            (click)="showPassword.set(!showPassword())"
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              @if (showPassword()) {
-                <path
-                  d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A12 12 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.9M6.3 6.3A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.7-1.6"
-                />
-              } @else {
-                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-              }
-            </svg>
-          </button>
-          @if (form.controls.password.hasError('maxlength')) {
-            <mat-error>A senha deve ter no máximo 128 caracteres.</mat-error>
-          } @else {
-            <mat-error>Informe sua senha.</mat-error>
-          }
-        </mat-form-field>
-      </div>
-
-      <div class="submit-area">
-        <button mat-flat-button type="submit" class="submit-button" [disabled]="submitting()">
-          {{ submitting() ? 'Entrando...' : 'Entrar' }}
-          @if (!submitting()) {
-            <svg class="submit-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" />
-            </svg>
-          }
-        </button>
-        <div class="submission-progress">
-          @if (submitting()) {
-            <mat-progress-bar mode="indeterminate" aria-label="Entrando na sua conta" />
-          }
-        </div>
-      </div>
-    </form>
-
-    <p class="account-note">Ainda não tem uma conta? <a routerLink="/cadastro">Criar conta</a></p>
+  @if (auth.expired() && !error()) {
+    <div class="error-summary" role="alert">
+      <p>Sua sessão expirou ou não é mais válida. Entre novamente para continuar.</p>
+    </div>
   }
+
+  @if (error()) {
+    <div class="error-summary" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v6m0 3v1" />
+      </svg>
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()" novalidate>
+    <div class="field">
+      <label for="login-email">E-mail</label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <input
+          matInput
+          id="login-email"
+          type="email"
+          inputmode="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="voce@exemplo.com"
+          autocapitalize="none"
+          spellcheck="false"
+          maxlength="254"
+          enterkeyhint="next"
+          (keydown.enter)="$event.preventDefault(); passwordInput.focus()"
+          (blur)="normalizeEmail()"
+          (input)="error.set('')"
+          required
+        />
+        <mat-error>Informe um e-mail válido, com até 254 caracteres.</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div class="field">
+      <label for="login-password">Senha</label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <input
+          matInput
+          #passwordInput
+          id="login-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Sua senha"
+          enterkeyhint="go"
+          (input)="error.set('')"
+          required
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          class="password-toggle"
+          type="button"
+          [disabled]="submitting()"
+          [attr.aria-pressed]="showPassword()"
+          [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+          [matTooltip]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+          (click)="showPassword.set(!showPassword())"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            @if (showPassword()) {
+              <path
+                d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A12 12 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.9M6.3 6.3A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.7-1.6"
+              />
+            } @else {
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            }
+          </svg>
+        </button>
+        @if (form.controls.password.hasError('maxlength')) {
+          <mat-error>A senha deve ter no máximo 128 caracteres.</mat-error>
+        } @else {
+          <mat-error>Informe sua senha.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="submit-area">
+      <button mat-flat-button type="submit" class="submit-button" [disabled]="submitting()">
+        {{ submitting() ? 'Entrando...' : 'Entrar' }}
+        @if (!submitting()) {
+          <svg class="submit-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+        }
+      </button>
+      <div class="submission-progress">
+        @if (submitting()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Entrando na sua conta" />
+        }
+      </div>
+    </div>
+  </form>
+
+  <p class="account-note">Ainda não tem uma conta? <a routerLink="/cadastro">Criar conta</a></p>
+  <p class="session-note">Ao recarregar ou fechar esta página, será necessário entrar novamente.</p>
 </main>
