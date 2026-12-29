@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import {
   AbstractControl,
   FormBuilder,
@@ -16,10 +17,8 @@ import { MatInput, MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { finalize } from 'rxjs';
+import { emailValidators, notBlank } from '../shared/auth-validators';
 import { RegistrationApi } from './registration-api';
-
-const notBlank: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
-  typeof control.value === 'string' && control.value.trim().length > 0 ? null : { blank: true };
 
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
   group.get('password')?.value === group.get('confirmPassword')?.value
@@ -30,6 +29,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
   selector: 'app-registration',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -37,7 +37,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
     MatTooltipModule,
   ],
   templateUrl: './registration.html',
-  styleUrl: './registration.scss',
+  styleUrl: '../shared/auth-form.scss',
 })
 export class Registration {
   private readonly api = inject(RegistrationApi);
@@ -59,15 +59,7 @@ export class Registration {
   protected readonly form = this.fb.group(
     {
       name: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
-      email: [
-        '',
-        [
-          Validators.required,
-          Validators.email,
-          Validators.maxLength(254),
-          Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/),
-        ],
-      ],
+      email: ['', emailValidators],
       password: [
         '',
         [Validators.required, notBlank, Validators.minLength(12), Validators.maxLength(128)],
