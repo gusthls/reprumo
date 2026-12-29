@@ -1,35 +1,32 @@
-<main>
-  <p class="eyebrow">AMBIENTE DE DESENVOLVIMENTO</p>
-  <h1>RepRumo</h1>
-  <p class="intro">Angular + Spring Boot + PostgreSQL</p>
-
-  <section aria-label="Status dos servicos">
-    <article>
-      <h2>Frontend</h2>
-      <p class="status online">Angular em execucao</p>
-      <code>localhost:4200</code>
-    </article>
-    <article>
-      <h2>Backend e banco</h2>
-      <div aria-live="polite">
-        @switch (apiState()) {
-          @case ('loading') {
-            <p class="status">Verificando conexao...</p>
-          }
-          @case ('online') {
-            <p class="status online">API e PostgreSQL conectados</p>
-          }
-          @case ('offline') {
-            <p class="status offline" role="alert">
-              API ou banco indisponivel. Confira o backend na porta 8080 e recarregue a pagina.
-            </p>
-          }
-        }
-      </div>
-      <code>localhost:8080</code>
-    </article>
-  </section>
-
-  <p>As migracoes do banco sao executadas pelo Flyway ao iniciar o backend.</p>
-</main>
-<router-outlet />
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+<header class="app-header">
+  <a class="brand" routerLink="/cadastro" aria-label="RepRumo - página de cadastro">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="currentColor" />
+      <path
+        d="M9 22V10h7a4 4 0 0 1 0 8H9m7 0 7 4"
+        stroke="white"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+    </svg>
+    RepRumo
+  </a>
+  <nav aria-label="Navegacao principal">
+    <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Criar conta
+    </a>
+  </nav>
+</header>
+<div id="main-content" tabindex="-1">
+  <router-outlet />
+</div>
+<footer class="app-footer">
+  <span>RepRumo · Seu registro de treino.</span>
+  <a routerLink="/status" routerLinkActive="active" ariaCurrentWhenActive="page">
+    Status da API
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.5" />
+    </svg>
+  </a>
+</footer>
