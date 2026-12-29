@@ -5,7 +5,7 @@ main {
 }
 
 .eyebrow {
-  color: #475569;
+  color: var(--rr-muted);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -18,7 +18,7 @@ h1 {
 
 .intro {
   margin-bottom: 36px;
-  color: #475569;
+  color: var(--rr-muted);
   font-size: 1.15rem;
 }
 
@@ -31,9 +31,9 @@ section {
 
 article {
   padding: 24px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--rr-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--rr-surface);
 }
 
 h2 {
@@ -46,13 +46,13 @@ h2 {
 }
 
 .online {
-  color: #166534;
+  color: var(--rr-success);
 }
 
 .offline {
-  color: #b91c1c;
+  color: var(--rr-error-text);
 }
 
 code {
-  color: #475569;
+  color: var(--rr-muted);
 }

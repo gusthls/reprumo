@@ -117,7 +117,7 @@ npm run build
 
 ## Frontend: cadastro de usuario
 
-O frontend utiliza Angular Material/CDK 22, com tema claro azul e fontes locais
+O frontend utiliza Angular Material/CDK 22, com temas claro e escuro e fontes locais
 do sistema (sem depender de Google Fonts). O Vite esta declarado como dependencia
 de desenvolvimento para atender ao peer dependency do Vitest. Depois de atualizar
 a branch, execute `npm ci` em `frontend/` para sincronizar as dependencias.
@@ -178,10 +178,51 @@ cadastro e login, envie campos invalidos, alterne a visibilidade da senha,
 teste credenciais incorretas e depois uma conta cadastrada. Pare o backend
 para conferir a mensagem de indisponibilidade. Nao use dados reais nos testes.
 
-A proxima etapa sugerida, `reprumo-0006-AuthenticationIntegration`, deve fechar
+A proxima etapa de autenticacao, `reprumo-0007-AuthenticationIntegration`, deve fechar
 o fluxo real cadastro -> login -> usuario atual, definir a sessao, enviar o
 Bearer apenas a API da aplicacao, proteger rotas, tratar expiracao e saida e
 validar o percurso com o backend e o banco de desenvolvimento.
+
+## Frontend: favicon e temas (0006)
+
+O R do cabecalho e o favicon usam o mesmo `frontend/public/favicon.svg`.
+O `favicon.ico` e o fallback para navegadores sem suporte a favicon SVG, com
+versoes de 16, 32 e 48 pixels geradas do mesmo desenho.
+
+O botao de icone **Tema**, disponivel antes do login, abre um menu compacto
+com Sistema, Claro e Escuro e indica a opcao selecionada.
+A primeira visita acompanha o sistema operacional. A escolha explicita e salva
+em `localStorage`, na chave `reprumo.theme`, sem armazenar dados de cadastro ou
+credenciais. Ela vale para aquele navegador/origem, nao para a conta do usuario.
+No modo Sistema, mudancas de aparencia do aparelho sao acompanhadas pelo CSS,
+sem precisar recarregar a pagina.
+
+`frontend/public/theme-init.js` aplica a preferencia no cabecalho do documento,
+antes do carregamento da aplicacao, para evitar uma troca tardia de tema. O
+servico `Theme` reutiliza esse estado e ficara disponivel para Preferencias.
+O Angular Material usa `color-scheme`; as cores da aplicacao ficam centralizadas
+em `frontend/src/styles.scss`, incluindo campos, erros, sucesso e diagnostico.
+
+Se o navegador bloquear o armazenamento, o tema ainda pode ser alterado na aba
+atual e um aviso informa que a escolha nao foi salva. Valores salvos invalidos
+tambem geram aviso e usam o tema do sistema ate uma nova escolha.
+
+Para conferir:
+
+- Abra `/cadastro`, `/login` e `/status` em uma largura de 320px ou 390px.
+- Alterne Claro/Escuro, recarregue e confira se a escolha permanece.
+- Escolha Sistema e altere a preferencia de cores do aparelho ou a emulacao
+  `prefers-color-scheme` do navegador.
+- Confira erros de formulario, senha visivel, carregamento e confirmacao.
+- Se a aba ainda mostrar o icone antigo, recarregue ignorando o cache.
+
+Sequencia planejada, uma branch por vez:
+
+1. `reprumo-0006-FrontendEnhancements`: favicon e temas.
+2. `reprumo-0007-AuthenticationIntegration`: sessao e fluxo com backend real.
+3. `reprumo-0008-UserSettings`: estrutura de Configuracoes apos o login.
+4. `reprumo-0009-UserPreferences`: tema e idiomas pt-BR, ingles e espanhol.
+5. `reprumo-0010-UserProfileManagement`: editar nome, e-mail e senha, sem foto.
 
 ## Exercicios privados
 

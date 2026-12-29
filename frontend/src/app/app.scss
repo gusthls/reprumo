@@ -15,16 +15,17 @@
 
 .app-header {
   flex-wrap: wrap;
+  gap: 8px;
   min-height: 72px;
   padding-block: 12px;
-  border-bottom: 1px solid #e8ebef;
+  border-bottom: 1px solid var(--rr-border);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: #172338;
+  gap: 8px;
+  color: var(--rr-text);
   font-size: 1.125rem;
   font-weight: 750;
   letter-spacing: -0.035em;
@@ -34,7 +35,49 @@
 .brand-mark {
   width: 30px;
   height: 30px;
-  color: #2558ba;
+  flex-shrink: 0;
+}
+
+.theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--rr-muted);
+}
+
+.theme-icon,
+.theme-check {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.theme-check {
+  flex-shrink: 0;
+  color: var(--rr-link);
+}
+
+.theme-warning {
+  margin: 0;
+  padding: 12px clamp(20px, 5vw, 72px);
+  border-bottom: 1px solid var(--rr-error-border);
+  background: var(--rr-error-background);
+  color: var(--rr-error-text);
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 nav a {
@@ -43,13 +86,13 @@ nav a {
   justify-content: center;
   min-width: 48px;
   min-height: 48px;
-  color: #4b5565;
+  color: var(--rr-muted);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
 
   &.active {
-    color: #214da0;
+    color: var(--rr-link);
   }
 }
 
@@ -57,6 +100,8 @@ nav {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-basis: 100%;
+  justify-content: flex-end;
 }
 
 #main-content {
@@ -65,8 +110,8 @@ nav {
 
 .app-footer {
   min-height: 72px;
-  border-top: 1px solid #e8ebef;
-  color: #616a78;
+  border-top: 1px solid var(--rr-border);
+  color: var(--rr-muted);
   font-size: 0.75rem;
 
   a {
@@ -90,8 +135,8 @@ nav {
   top: -80px;
   left: 12px;
   padding: 12px;
-  background: white;
-  color: #214da0;
+  background: var(--rr-surface);
+  color: var(--rr-link);
 
   &:focus {
     top: 8px;
@@ -107,6 +152,13 @@ nav {
 @media (min-width: 481px) {
   .app-header {
     min-height: 80px;
+  }
+
+  @media (min-width: 640px) {
+    nav {
+      flex-basis: auto;
+      margin-left: 12px;
+    }
   }
 
   .app-footer {
