@@ -1,4 +1,4 @@
-<main class="registration-layout" aria-labelledby="registration-title">
+<main class="auth-layout" aria-labelledby="registration-title">
   @if (registered()) {
     <section class="success" role="status" aria-live="polite">
       <svg class="success-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -9,7 +9,8 @@
       <p>Seu cadastro no RepRumo está pronto.</p>
       <div class="next-step">
         <h2>E agora?</h2>
-        <p>A tela de login estará disponível na próxima etapa. Nenhuma sessão foi iniciada.</p>
+        <p>Entre com seu e-mail e senha para continuar. O cadastro não inicia uma sessão.</p>
+        <a routerLink="/login">Entrar na minha conta</a>
       </div>
     </section>
   } @else {
@@ -62,6 +63,7 @@
             matInput
             id="email"
             type="email"
+            inputmode="email"
             formControlName="email"
             autocomplete="email"
             placeholder="voce@exemplo.com"
@@ -162,6 +164,6 @@
       </div>
     </form>
 
-    <p class="account-note">Já tem uma conta? A tela de login estará disponível em breve.</p>
+    <p class="account-note">Já tem uma conta? <a routerLink="/login">Entrar</a></p>
   }
 </main>

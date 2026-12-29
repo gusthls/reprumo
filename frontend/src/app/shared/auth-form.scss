@@ -35,10 +35,15 @@
   );
 }
 
-.registration-layout {
+.auth-layout {
   width: min(100% - 40px, 400px);
   margin: 0 auto;
-  padding: 52px 0 48px;
+  padding: 32px 0;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+
+.desktop-break {
+  display: none;
 }
 
 .form-header {
@@ -130,6 +135,18 @@ mat-form-field {
   text-wrap: balance;
 }
 
+.account-note a,
+.next-step a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: 8px;
+  color: #214da0;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
 .error-summary {
   display: flex;
   align-items: flex-start;
@@ -191,14 +208,18 @@ mat-form-field {
     font-size: 0.875rem;
     line-height: 1.7;
   }
+
+  .submit-button {
+    margin-top: 20px;
+  }
 }
 
-@media (max-width: 480px) {
-  .registration-layout {
-    padding-block: 32px;
+@media (min-width: 481px) {
+  .auth-layout {
+    padding-block: 52px 48px;
   }
 
   .desktop-break {
-    display: none;
+    display: initial;
   }
 }

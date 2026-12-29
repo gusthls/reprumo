@@ -136,7 +136,7 @@ o formulario. A navegacao de diagnostico fica no rodape, em `/status`.
   `name`, `email` e `password`. As validacoes do backend continuam obrigatorias.
 - Durante o envio, os campos e o botao ficam desabilitados para evitar duplicacao.
 - Sucesso limpa os campos, inclusive as senhas, e exibe uma confirmacao sem
-  autenticar automaticamente. A tela de login fica para a proxima etapa.
+  autenticar automaticamente. O link de entrada leva para `/login`.
 - E-mail duplicado (409), validacao recusada (400), falha de rede e erro do servidor
   recebem mensagens explicitas. Detalhes internos da API nao sao exibidos.
 - Nenhum dado de cadastro, senha ou token e salvo no localStorage/sessionStorage.
@@ -146,6 +146,42 @@ Para testar manualmente: envie campos invalidos, use senhas diferentes, conclua
 um cadastro e repita o e-mail para conferir o 409. Pare o backend para testar
 indisponibilidade. Uma resposta perdida nao garante que o servidor deixou de
 criar a conta; tentar novamente pode retornar e-mail ja cadastrado.
+
+## Frontend: login (0005)
+
+Acesse http://localhost:4200/login. O layout e mobile-first: coluna unica,
+inputs com texto de 16px, campos e botoes de 48px e espacamento compacto no
+celular. Cadastro e login compartilham o tema e os validadores de identidade.
+Nao ha elementos fixos sobre o formulario; a pagina pode rolar com o teclado aberto.
+
+- Informe e-mail e senha. O teclado de e-mail e as dicas de preenchimento para
+  gerenciadores de senha estao configurados. O e-mail e normalizado; a senha nao
+  e alterada. O login nao exige o minimo de 12 caracteres de uma nova senha:
+  segue o contrato existente de autenticacao (nao vazia, ate 128 caracteres).
+- O formulario envia somente `{ email, password }` para `POST /api/auth/login`
+  pelo proxy existente. O backend precisa estar iniciado para um teste real.
+- Campos e botao ficam bloqueados durante o envio. Senha incorreta (401),
+  requisicao invalida (400), excesso de tentativas (429), erro de conexao e
+  indisponibilidade possuem feedback sem expor detalhes internos do servidor.
+  O tratamento de 429 nao implementa limitacao de tentativas no backend.
+- Ao receber 401, a senha e apagada e recebe foco para nova tentativa.
+  Falhas de conexao preservam os campos para permitir tentar novamente.
+- O sucesso so aparece apos uma resposta com `accessToken` nao vazio,
+  `tokenType: "Bearer"` e `expiresIn` positivo. Credenciais sao apagadas; o
+  token nao e exibido, persistido nem retido para requisicoes futuras.
+- Esta etapa valida a tela e a chamada de login, mas nao mantem uma sessao,
+  nao chama `/api/auth/me` e nao libera uma area de treinos. A mensagem de
+  sucesso deixa esse limite explicito.
+
+Para testar manualmente: abra em uma largura de 320px ou 390px, navegue entre
+cadastro e login, envie campos invalidos, alterne a visibilidade da senha,
+teste credenciais incorretas e depois uma conta cadastrada. Pare o backend
+para conferir a mensagem de indisponibilidade. Nao use dados reais nos testes.
+
+A proxima etapa sugerida, `reprumo-0006-AuthenticationIntegration`, deve fechar
+o fluxo real cadastro -> login -> usuario atual, definir a sessao, enviar o
+Bearer apenas a API da aplicacao, proteger rotas, tratar expiracao e saida e
+validar o percurso com o backend e o banco de desenvolvimento.
 
 ## Exercicios privados
 
