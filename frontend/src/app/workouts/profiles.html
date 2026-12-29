@@ -1,0 +1,82 @@
+<main class="workouts-layout" aria-labelledby="profiles-title">
+  <a class="back-link" routerLink="/inicio">← Início</a>
+  <header class="page-heading">
+    <div>
+      <h1 id="profiles-title">Meus treinos</h1>
+      <p>Crie um perfil para sua academia e organize treinos como Push, Pull e Legs dentro dele.</p>
+    </div>
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="loading() || saving()"
+      (click)="creating.set(true)"
+    >
+      Novo perfil
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="feedback error" role="alert">
+      <p>{{ error() }}</p>
+      <button mat-button type="button" [disabled]="loading() || saving()" (click)="load()">
+        Atualizar perfis
+      </button>
+    </div>
+  }
+  @if (notice()) {
+    <p class="feedback" role="status">{{ notice() }}</p>
+  }
+
+  @if (creating()) {
+    <form
+      class="editor"
+      [formGroup]="form"
+      (ngSubmit)="create()"
+      [attr.aria-busy]="saving()"
+      novalidate
+    >
+      <h2>Novo perfil de treino</h2>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nome do perfil (opcional)</mat-label>
+        <input
+          matInput
+          id="profile-name"
+          formControlName="name"
+          maxlength="120"
+          autocomplete="off"
+        />
+        <mat-hint>Em branco, usamos Perfil 1, Perfil 2 e assim por diante.</mat-hint>
+        <mat-error>Use até 120 caracteres.</mat-error>
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="saving() || loading()">
+          {{ saving() ? 'Criando...' : 'Criar perfil' }}
+        </button>
+        <button mat-button type="button" [disabled]="saving()" (click)="creating.set(false)">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Carregando perfis" />
+  } @else if (!error() && !routines().length) {
+    <section class="empty-state">
+      <h2>Seu primeiro treino começa aqui</h2>
+      <p>Crie um perfil, como Impactus, e organize seus treinos dentro dele.</p>
+    </section>
+  }
+  <ul class="profile-list">
+    @for (routine of routines(); track routine.id) {
+      <li>
+        <a [routerLink]="['/treinos', routine.id]">
+          <span
+            ><strong>{{ routine.name }}</strong> <small>Ver treinos deste perfil</small></span
+          >
+          <span aria-hidden="true">→</span>
+        </a>
+      </li>
+    }
+  </ul>
+</main>
