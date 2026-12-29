@@ -55,15 +55,30 @@ public class WorkoutService {
 
 	public Routine create(UUID userId, @NotNull @Valid CreateRoutine request) {
 		repository.lockUser(userId);
+		if (request.parentId() != null) {
+			if (get(userId, request.parentId()).parentId() != null) {
+				throw DomainException.invalid("Create workouts inside a profile, not inside another workout.");
+			}
+		}
 		UUID id = UUID.randomUUID();
-		String name = request.name() == null ? "Perfil " + (repository.routineCount(userId) + 1) : request.name();
-		repository.insertRoutine(userId, id, name, now());
+		String prefix = request.parentId() == null ? "Perfil " : "Treino ";
+		String name = request.name() == null
+				? prefix + (repository.routineCount(userId, request.parentId()) + 1) : request.name();
+		repository.insertRoutine(userId, id, name, now(), request.parentId());
 		return get(userId, id);
 	}
 
 	@Transactional(readOnly = true)
 	public List<Routine> list(UUID userId) {
-		return repository.routines(userId);
+		return list(userId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<Routine> list(UUID userId, UUID parentId) {
+		if (parentId != null) {
+			get(userId, parentId);
+		}
+		return repository.routines(userId, parentId);
 	}
 
 	@Transactional(readOnly = true)
