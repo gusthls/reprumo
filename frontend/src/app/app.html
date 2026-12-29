@@ -4,19 +4,50 @@
     <img class="brand-mark" src="favicon.svg" alt="" width="30" height="30" />
     RepRumo
   </a>
-  <label class="theme-picker" for="theme-preference">
-    <span class="theme-label">Tema</span>
-    <select
-      id="theme-preference"
-      [value]="theme.preference()"
-      [attr.aria-describedby]="theme.error() ? 'theme-warning' : null"
-      (change)="changeTheme($event)"
-    >
-      <option value="system">Sistema</option>
-      <option value="light">Claro</option>
-      <option value="dark">Escuro</option>
-    </select>
-  </label>
+  <button
+    mat-icon-button
+    class="theme-trigger"
+    type="button"
+    [matMenuTriggerFor]="themeMenu"
+    [attr.aria-label]="'Tema: ' + themeLabels[theme.preference()]"
+    [attr.aria-describedby]="theme.error() ? 'theme-warning' : null"
+    [matTooltip]="'Tema: ' + themeLabels[theme.preference()]"
+  >
+    <svg class="theme-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      @switch (theme.preference()) {
+        @case ('light') {
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        }
+        @case ('dark') {
+          <path d="M20.8 13A9 9 0 0 1 11 3.2a9 9 0 1 0 9.8 9.8Z" />
+        }
+        @default {
+          <rect x="3" y="4" width="18" height="13" rx="2" />
+          <path d="M8 21h8m-4-4v4" />
+        }
+      }
+    </svg>
+  </button>
+  <mat-menu #themeMenu="matMenu" xPosition="before">
+    @for (option of themeOptions; track option) {
+      <button
+        mat-menu-item
+        role="menuitemradio"
+        [attr.aria-checked]="theme.preference() === option"
+        (click)="theme.setPreference(option)"
+      >
+        <span class="theme-option">
+          {{ themeLabels[option] }}
+          @if (theme.preference() === option) {
+            <svg class="theme-check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          }
+        </span>
+      </button>
+    }
+  </mat-menu>
   <nav aria-label="Navegação principal">
     <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
     <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
