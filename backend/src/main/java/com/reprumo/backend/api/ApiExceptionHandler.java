@@ -26,6 +26,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+	@ExceptionHandler(DomainException.class)
+	ResponseEntity<Object> handleDomain(DomainException exception, HttpServletRequest request) {
+		return response(request, new HttpHeaders(), exception.status(), "workout-request",
+				exception.getMessage(), List.of());
+	}
+
 	@ExceptionHandler(EmailAlreadyRegisteredException.class)
 	ResponseEntity<Object> handleDuplicateEmail(EmailAlreadyRegisteredException exception, HttpServletRequest request) {
 		return response(request, new HttpHeaders(), HttpStatus.CONFLICT, "email-already-registered",
