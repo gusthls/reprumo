@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Registration } from './registration';
 
 describe('Registration', () => {
@@ -10,7 +11,7 @@ describe('Registration', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Registration],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     fixture = TestBed.createComponent(Registration);
     http = TestBed.inject(HttpTestingController);
@@ -113,6 +114,9 @@ describe('Registration', () => {
     );
     expect(fixture.nativeElement.querySelector('input[type="password"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain(password);
+    expect(fixture.nativeElement.querySelector('a[href="/login"]').textContent).toContain(
+      'Entrar na minha conta',
+    );
     http.expectNone('/api/auth/login');
   });
 
