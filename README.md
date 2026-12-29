@@ -33,7 +33,54 @@ Rotacionar a chave invalida todos os tokens existentes. Para usar as tarefas do
 VS Code, a variavel precisa estar presente no ambiente do processo que as inicia;
 caso contrario, inicie o backend manualmente no terminal configurado.
 
-Para iniciar os dois servidores, use **Terminal > Run Task > RepRumo: iniciar tudo**.
+Com o PostgreSQL ativo e `REPRUMO_JWT_SECRET` configurada no terminal, inicie os
+dois servidores com um comando, a partir da raiz (`/workspace`):
+
+```bash
+npm --prefix frontend run start:all
+```
+
+O comando usa `concurrently` para identificar os logs como `backend` e `frontend`.
+`Ctrl+C` encerra os dois processos; se um deles encerrar, o outro tambem e parado.
+Ele nao inicia o PostgreSQL nem gera ou substitui a chave JWT. Aguarde o Angular
+informar a porta 4200 e o Spring registrar `Started RepRumoApplication`.
+Depois de atualizar as dependencias desta branch, execute `npm --prefix frontend ci`.
+Esse comando foi configurado para o ambiente Linux do Dev Container.
+
+### Iniciar o PostgreSQL separadamente
+
+O Dev Container ja inicia o servico `db` e aguarda seu healthcheck antes de
+abrir o ambiente. Para iniciar ou recuperar esse servico manualmente, execute
+no **terminal do computador host**, na raiz do repositorio, com Docker ativo:
+
+```bash
+npm --prefix frontend run start:db
+```
+
+O comando executa `docker compose -f .devcontainer/docker-compose.yml up -d --wait db`,
+reutilizando o volume existente e aguardando o banco ficar saudavel. Ele nao apaga
+dados. Se o host nao tiver Node/npm, execute diretamente o comando Docker acima.
+O Dev Container atual nao instala Docker nem compartilha o socket do host;
+portanto, `start:db` nao deve ser executado no terminal interno do container.
+O banco continua ativo quando `start:all` e encerrado.
+
+No terminal do **Dev Container**, configure a chave JWT e inicie as aplicacoes:
+
+```bash
+# Somente se ainda nao houver uma chave configurada neste terminal.
+if [ -z "$REPRUMO_JWT_SECRET" ]; then
+  export REPRUMO_JWT_SECRET="$(openssl rand -base64 32)"
+fi
+npm --prefix frontend run start:all
+```
+
+Essa chave temporaria serve para desenvolvimento e nao e salva pelo comando.
+Reutilize sua chave segura existente quando precisar manter tokens validos entre
+reinicializacoes. Se o log mostrar uma conexao PostgreSQL e depois
+`Could not resolve placeholder 'REPRUMO_JWT_SECRET'`, o banco esta acessivel:
+o problema e a chave ausente no ambiente que iniciou o backend.
+
+Como alternativa, use **Terminal > Run Task > RepRumo: iniciar tudo**.
 Ou execute em dois terminais, a partir da raiz:
 
 ```bash
@@ -47,8 +94,9 @@ npm start
 ```
 
 O frontend usa um proxy de desenvolvimento de `/api` para a porta 8080.
-Assim, nao e necessario liberar CORS para desenvolver. A pagina inicial abre
-o cadastro em `/cadastro`; o diagnostico da API e do banco fica em `/status`.
+Assim, nao e necessario liberar CORS para desenvolver. A pagina inicial leva ao
+login em `/login` quando nao ha sessao; o cadastro fica em `/cadastro` e o
+diagnostico da API e do banco fica em `/status`.
 Em producao, configure o servidor para encaminhar `/api` ao backend e as rotas
 do frontend para `index.html`; o proxy do Angular so funciona com `npm start`.
 
@@ -147,7 +195,7 @@ um cadastro e repita o e-mail para conferir o 409. Pare o backend para testar
 indisponibilidade. Uma resposta perdida nao garante que o servidor deixou de
 criar a conta; tentar novamente pode retornar e-mail ja cadastrado.
 
-## Frontend: login (0005)
+## Frontend: login (0005, integrado na 0007)
 
 Acesse http://localhost:4200/login. O layout e mobile-first: coluna unica,
 inputs com texto de 16px, campos e botoes de 48px e espacamento compacto no
@@ -166,22 +214,59 @@ Nao ha elementos fixos sobre o formulario; a pagina pode rolar com o teclado abe
   O tratamento de 429 nao implementa limitacao de tentativas no backend.
 - Ao receber 401, a senha e apagada e recebe foco para nova tentativa.
   Falhas de conexao preservam os campos para permitir tentar novamente.
-- O sucesso so aparece apos uma resposta com `accessToken` nao vazio,
-  `tokenType: "Bearer"` e `expiresIn` positivo. Credenciais sao apagadas; o
-  token nao e exibido, persistido nem retido para requisicoes futuras.
-- Esta etapa valida a tela e a chamada de login, mas nao mantem uma sessao,
-  nao chama `/api/auth/me` e nao libera uma area de treinos. A mensagem de
-  sucesso deixa esse limite explicito.
+- O login valida `accessToken`, `tokenType: "Bearer"` e `expiresIn`, depois
+  consulta `GET /api/auth/me` com esse token. Somente uma resposta valida do
+  usuario atual abre a sessao e leva para `/inicio`. As credenciais sao apagadas.
+- O token fica apenas na memoria da aba, nunca no localStorage/sessionStorage,
+  em URLs ou na interface. O aviso abaixo do formulario explica que recarregar
+  ou fechar a pagina exige novo login.
 
 Para testar manualmente: abra em uma largura de 320px ou 390px, navegue entre
 cadastro e login, envie campos invalidos, alterne a visibilidade da senha,
 teste credenciais incorretas e depois uma conta cadastrada. Pare o backend
 para conferir a mensagem de indisponibilidade. Nao use dados reais nos testes.
 
-A proxima etapa de autenticacao, `reprumo-0007-AuthenticationIntegration`, deve fechar
-o fluxo real cadastro -> login -> usuario atual, definir a sessao, enviar o
-Bearer apenas a API da aplicacao, proteger rotas, tratar expiracao e saida e
-validar o percurso com o backend e o banco de desenvolvimento.
+## Frontend: sessao autenticada (0007)
+
+- O percurso e cadastro -> confirmacao -> login -> usuario atual -> inicio.
+  O cadastro continua publico e nao autentica automaticamente.
+- `/` leva para `/inicio`. Visitantes de `/inicio` sao encaminhados para `/login`;
+  usuarios autenticados que acessam `/login` ou `/cadastro` voltam para `/inicio`.
+  `/status` permanece publico. Rotas desconhecidas passam pelo mesmo fluxo.
+- O inicio mostra nome e e-mail retornados pelo backend. E uma area autenticada
+  minima, nao uma tela de gestao de treinos: Configuracoes, Preferencias, edicao
+  de usuario e a interface de treinos ficam para as respectivas proximas etapas.
+- O cabecalho alterna Entrar/Criar conta por Inicio/Sair. O seletor de tema e
+  sua preferencia salva continuam disponiveis.
+- O interceptor envia Bearer apenas a URLs relativas `/api/...` privadas.
+  Cadastro, login, saude, arquivos estaticos e URLs externas nao recebem o token
+  automaticamente. Um Authorization explicito nao e sobrescrito.
+- A sessao usa `expiresIn` (atualmente tres horas), considerando o inicio da
+  requisicao de login como limite conservador. Expiracao local ou resposta 401
+  de uma requisicao autenticada limpa os dados e volta ao login com aviso.
+  Um 401 atrasado de um token anterior nao encerra uma sessao mais recente.
+  Respostas 403 e erros de servidor nao sao tratados como logout.
+- Sair apaga token, usuario e temporizador desta aba e volta ao login. Nao ha
+  endpoint de logout, refresh ou revogacao no servidor; copias de tokens
+  existentes continuam validas ate sua expiracao.
+- Recarregar, fechar a pagina ou abrir outra aba exige novo login. Nao ha
+  "lembrar de mim". Persistencia autenticada entre recargas exigiria um fluxo
+  proprio no backend, por exemplo cookies HttpOnly/Secure com protecao CSRF,
+  nao simplesmente gravar o token junto com as preferencias de aparencia.
+- Os guards controlam a navegacao, nao substituem a autorizacao do backend.
+  A API continua validando o JWT e o proprietario dos dados em cada requisicao.
+
+Para conferir com frontend e backend iniciados:
+
+1. Abra `/inicio` sem login: a tela deve voltar para `/login`.
+2. Crie uma conta de teste, use Entrar na minha conta e autentique.
+3. Confira nome/e-mail no inicio e os botoes Inicio/Sair no cabecalho.
+4. Visite `/login` ou `/cadastro` autenticado: deve voltar para `/inicio`.
+5. Alterne o tema, visite `/status` e volte pelo inicio sem perder a sessao.
+6. Saia e tente voltar para `/inicio`, inclusive pelo historico do navegador.
+7. Entre novamente e recarregue: deve pedir login, sem recuperar credenciais.
+8. Pare o backend para verificar o erro recuperavel de conexao. Expiracao ou
+   401 autenticado devem remover a sessao; 403 e 500 nao devem fazer isso.
 
 ## Frontend: favicon e temas (0006)
 
