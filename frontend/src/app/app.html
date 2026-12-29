@@ -1,6 +1,6 @@
 <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 <header class="app-header">
-  <a class="brand" routerLink="/cadastro" aria-label="RepRumo - página de cadastro">
+  <a class="brand" routerLink="/" aria-label="RepRumo - início">
     <img class="brand-mark" src="favicon.svg" alt="" width="30" height="30" />
     RepRumo
   </a>
@@ -49,10 +49,15 @@
     }
   </mat-menu>
   <nav aria-label="Navegação principal">
-    <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
-    <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
-      Criar conta
-    </a>
+    @if (auth.user()) {
+      <a routerLink="/inicio" routerLinkActive="active" ariaCurrentWhenActive="page">Início</a>
+      <button mat-button type="button" (click)="auth.logout()">Sair</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
+      <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
+        Criar conta
+      </a>
+    }
   </nav>
 </header>
 @if (theme.error()) {
