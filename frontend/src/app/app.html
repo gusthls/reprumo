@@ -1,17 +1,22 @@
 <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 <header class="app-header">
   <a class="brand" routerLink="/cadastro" aria-label="RepRumo - página de cadastro">
-    <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="currentColor" />
-      <path
-        d="M9 22V10h7a4 4 0 0 1 0 8H9m7 0 7 4"
-        stroke="white"
-        stroke-width="2.5"
-        stroke-linejoin="round"
-      />
-    </svg>
+    <img class="brand-mark" src="favicon.svg" alt="" width="30" height="30" />
     RepRumo
   </a>
+  <label class="theme-picker" for="theme-preference">
+    <span class="theme-label">Tema</span>
+    <select
+      id="theme-preference"
+      [value]="theme.preference()"
+      [attr.aria-describedby]="theme.error() ? 'theme-warning' : null"
+      (change)="changeTheme($event)"
+    >
+      <option value="system">Sistema</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </select>
+  </label>
   <nav aria-label="Navegação principal">
     <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
     <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
@@ -19,6 +24,9 @@
     </a>
   </nav>
 </header>
+@if (theme.error()) {
+  <p id="theme-warning" class="theme-warning" role="status">{{ theme.error() }}</p>
+}
 <div id="main-content" tabindex="-1">
   <router-outlet />
 </div>
