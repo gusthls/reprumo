@@ -189,7 +189,8 @@ O R do cabecalho e o favicon usam o mesmo `frontend/public/favicon.svg`.
 O `favicon.ico` e o fallback para navegadores sem suporte a favicon SVG, com
 versoes de 16, 32 e 48 pixels geradas do mesmo desenho.
 
-O seletor **Tema**, disponivel antes do login, oferece Sistema, Claro e Escuro.
+O botao de icone **Tema**, disponivel antes do login, abre um menu compacto
+com Sistema, Claro e Escuro e indica a opcao selecionada.
 A primeira visita acompanha o sistema operacional. A escolha explicita e salva
 em `localStorage`, na chave `reprumo.theme`, sem armazenar dados de cadastro ou
 credenciais. Ela vale para aquele navegador/origem, nao para a conta do usuario.
