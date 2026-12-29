@@ -48,6 +48,12 @@ describe('Authenticated navigation', () => {
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(harness.routeNativeElement?.textContent).toContain('Entrar na sua conta');
     expect(harness.routeNativeElement?.textContent).not.toContain('Seus treinos');
+    for (const path of ['/treinos', '/treinos/r1']) {
+      await harness.navigateByUrl(path);
+      expect(TestBed.inject(Router).url).toBe('/login');
+      http.expectNone('/api/routines');
+      http.expectNone('/api/routines/r1');
+    }
   });
 
   it('opens the verified account and redirects authenticated guests away from auth forms', async () => {
