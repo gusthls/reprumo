@@ -53,14 +53,18 @@ public class WorkoutRepository {
 		}
 	}
 
-	int routineCount(UUID userId) {
-		return jdbc.queryForObject("SELECT COUNT(*) FROM reprumo.workout_routine WHERE user_id = ?", Integer.class, userId);
+	int routineCount(UUID userId, UUID parentId) {
+		return jdbc.queryForObject("""
+				SELECT COUNT(*) FROM reprumo.workout_routine
+				WHERE user_id = ? AND (parent_id = ? OR (parent_id IS NULL AND CAST(? AS UUID) IS NULL))
+				""", Integer.class, userId, parentId, parentId);
 	}
 
-	void insertRoutine(UUID userId, UUID id, String name, Instant now) {
+	void insertRoutine(UUID userId, UUID id, String name, Instant now, UUID parentId) {
 		jdbc.update("""
-				INSERT INTO reprumo.workout_routine (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
-				""", id, userId, name, Timestamp.from(now), Timestamp.from(now));
+				INSERT INTO reprumo.workout_routine (id, user_id, name, created_at, updated_at, parent_id)
+				VALUES (?, ?, ?, ?, ?, ?)
+				""", id, userId, name, Timestamp.from(now), Timestamp.from(now), parentId);
 	}
 
 	void rename(UUID routineId, String name, Instant now) {
@@ -72,9 +76,12 @@ public class WorkoutRepository {
 		jdbc.update("UPDATE reprumo.workout_routine SET updated_at = ? WHERE id = ?", Timestamp.from(now), routineId);
 	}
 
-	List<Routine> routines(UUID userId) {
-		return jdbc.query("SELECT * FROM reprumo.workout_routine WHERE user_id = ? ORDER BY created_at, id",
-				(rs, row) -> routine(rs), userId);
+	List<Routine> routines(UUID userId, UUID parentId) {
+		return jdbc.query("""
+				SELECT * FROM reprumo.workout_routine
+				WHERE user_id = ? AND (parent_id = ? OR (parent_id IS NULL AND CAST(? AS UUID) IS NULL))
+				ORDER BY created_at, id
+				""", (rs, row) -> routine(rs), userId, parentId, parentId);
 	}
 
 	Optional<Routine> routine(UUID userId, UUID id) {
@@ -84,7 +91,8 @@ public class WorkoutRepository {
 
 	private Routine routine(ResultSet rs) throws SQLException {
 		UUID id = rs.getObject("id", UUID.class);
-		return new Routine(id, rs.getString("name"), instant(rs, "created_at"), instant(rs, "updated_at"), plans(id));
+		return new Routine(id, rs.getString("name"), instant(rs, "created_at"), instant(rs, "updated_at"),
+				plans(id), rs.getObject("parent_id", UUID.class));
 	}
 
 	List<Plan> plans(UUID routineId) {
