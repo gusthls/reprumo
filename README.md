@@ -20,6 +20,19 @@ npm ci
 
 Em containers novos, essa instalacao tambem e feita pelo `postCreateCommand`.
 
+O backend exige uma chave secreta para assinar tokens JWT. Gere uma chave aleatoria
+e mantenha-a em local seguro, fora do repositorio:
+
+```bash
+export REPRUMO_JWT_SECRET="$(openssl rand -base64 32)"
+```
+
+Configure essa variavel no ambiente que inicia o backend. Para manter os tokens
+validos entre reinicializacoes, reutilize a mesma chave armazenada com seguranca.
+Rotacionar a chave invalida todos os tokens existentes. Para usar as tarefas do
+VS Code, a variavel precisa estar presente no ambiente do processo que as inicia;
+caso contrario, inicie o backend manualmente no terminal configurado.
+
 Para iniciar os dois servidores, use **Terminal > Run Task > RepRumo: iniciar tudo**.
 Ou execute em dois terminais, a partir da raiz:
 
@@ -46,7 +59,7 @@ As migracoes SQL ficam em `backend/src/main/resources/db/migration/`.
 A primeira, `V1__create_application_schema.sql`, cria o schema `reprumo`.
 A segunda, `V2__create_exercise.sql`, cria o catalogo inicial de exercicios.
 A terceira, `V3__create_app_user.sql`, cria os usuarios com e-mail unico e hash
-de senha, sem implementar login ou sessoes.
+de senha.
 Nas proximas migracoes, incremente a versao e qualifique as tabelas com
 `reprumo.nome_da_tabela`.
 
@@ -101,7 +114,7 @@ npm run build
 
 Nesta etapa, o backend oferece um modelo imutavel, validacao com Jakarta
 Validation, servico de criacao transacional e repositorio JDBC. Ainda nao existem
-endpoints de exercicios; autenticacao ficara em outra branch.
+endpoints de exercicios.
 
 A tabela `reprumo.exercise` ainda nao possui vinculo com usuarios. Cada usuario
 tera seus proprios exercicios; esse vinculo sera adicionado em outra migracao,
@@ -161,9 +174,36 @@ midia nao suportados retornam 415 ou 406. Os erros usam `application/problem+jso
 com `type`, `title`, `status`, `detail`, `instance` e `errors`, sem ecoar senhas
 ou detalhes internos de SQL. Campos desconhecidos sao rejeitados.
 
-O cadastro e publico e nao autentica o usuario. Nao existem login, tokens,
-listagem publica de usuarios ou vinculo de exercicios nesta entrega. Antes de
-publicar o endpoint, configure limites de requisicao/tentativas no gateway e
-HTTPS. Annotations OpenAPI nao garantem aprovacao em uma auditoria 42Crunch:
-o documento e o ambiente publicado precisam ser auditados com o perfil de
-regras desejado.
+O cadastro e publico e nao autentica automaticamente o usuario. Nao existe
+listagem publica de usuarios nem vinculo de exercicios nesta entrega.
+
+## Autenticacao
+
+Envie as credenciais cadastradas para obter um JWT:
+
+```bash
+curl -i http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alex@example.com","password":"example-only-long-password"}'
+```
+
+A resposta contem `accessToken`, `tokenType` (`Bearer`) e `expiresIn` (10800
+segundos). Use o token para consultar o usuario autenticado:
+
+```bash
+curl -i http://localhost:8080/api/auth/me \
+  -H "Authorization: Bearer SEU_TOKEN"
+```
+
+E-mail ou senha incorretos retornam a mesma resposta 401. Tokens invalidos,
+expirados ou de usuarios inexistentes tambem recebem 401. Cadastro, login e
+saude continuam publicos; novas rotas exigem autenticacao por padrao.
+
+O token dura tres horas e nao possui refresh nem revogacao individual ou logout
+no servidor. Remover o token do cliente nao invalida copias existentes; elas
+continuam validas ate a expiracao ou a rotacao da chave. Use HTTPS em ambientes
+publicados, proteja a chave e os tokens, e configure limites de tentativas no
+gateway antes de disponibilizar o login publicamente.
+
+Annotations OpenAPI nao garantem aprovacao em uma auditoria 42Crunch: o documento
+e o ambiente publicado precisam ser auditados com o perfil de regras desejado.
