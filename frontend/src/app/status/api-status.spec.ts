@@ -1,14 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { ApiStatus } from './api-status';
 
-describe('App', () => {
+describe('ApiStatus', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [ApiStatus],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -17,7 +17,7 @@ describe('App', () => {
   afterEach(() => http.verify());
 
   it('shows the API and database connection after a successful health check', () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(ApiStatus);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Verificando conexao');
 
@@ -28,22 +28,26 @@ describe('App', () => {
   });
 
   it('shows an explicit error when the API cannot be reached', () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(ApiStatus);
     fixture.detectChanges();
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
-      .toContain('API ou banco indisponivel');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'API ou banco indisponivel',
+    );
   });
 
   it('does not report a connection when the health endpoint reports DOWN', () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(ApiStatus);
     fixture.detectChanges();
-    http.expectOne('/api/health').flush({ status: 'DOWN' }, {
-      status: 503,
-      statusText: 'Service Unavailable',
-    });
+    http.expectOne('/api/health').flush(
+      { status: 'DOWN' },
+      {
+        status: 503,
+        statusText: 'Service Unavailable',
+      },
+    );
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();

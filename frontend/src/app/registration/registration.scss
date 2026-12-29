@@ -1,0 +1,204 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 8px,
+      outlined-outline-color: #c5ccd6,
+      outlined-hover-outline-color: #738095,
+      outlined-focus-outline-color: #2558ba,
+      outlined-focus-outline-width: 2px,
+      outlined-input-text-color: #172338,
+      outlined-input-text-placeholder-color: #757f8e,
+      outlined-caret-color: #2558ba,
+      container-height: 48px,
+      container-vertical-padding: 12px,
+      container-text-size: 16px,
+      container-text-line-height: 24px,
+      subscript-text-size: 12px,
+      subscript-text-line-height: 18px,
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 8px,
+      filled-container-color: #2558ba,
+      filled-label-text-color: #fff,
+      filled-container-height: 48px,
+      filled-label-text-size: 15px,
+      filled-label-text-weight: 600,
+      filled-label-text-tracking: 0,
+    )
+  );
+}
+
+.registration-layout {
+  width: min(100% - 40px, 400px);
+  margin: 0 auto;
+  padding: 52px 0 48px;
+}
+
+.form-header {
+  margin-bottom: 28px;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.form-header p,
+.success > p {
+  margin: 0;
+  color: #5b6678;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.required-note {
+  margin: 0 0 -4px;
+  color: #606a7b;
+  font-size: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+label {
+  color: #2e3b50;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.password-toggle svg,
+.submit-arrow {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.submit-area {
+  margin-top: 4px;
+}
+
+.submit-button {
+  width: 100%;
+}
+
+.submit-arrow {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.submission-progress {
+  height: 4px;
+  margin-top: 6px;
+}
+
+.account-note {
+  margin: 18px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid #e3e7ed;
+  color: #606a7b;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.error-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 12px;
+  border: 1px solid #e7bdb7;
+  border-radius: 8px;
+  background: #fff5f3;
+  color: #9c2920;
+
+  svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+}
+
+.success {
+  padding-block: 40px;
+}
+
+.success-mark {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 24px;
+  stroke: #276047;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+
+  circle {
+    fill: #edf5f0;
+    stroke: #c2dace;
+  }
+}
+
+.next-step {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #e3e7ed;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: #5b6678;
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+}
+
+@media (max-width: 480px) {
+  .registration-layout {
+    padding-block: 32px;
+  }
+
+  .desktop-break {
+    display: none;
+  }
+}
