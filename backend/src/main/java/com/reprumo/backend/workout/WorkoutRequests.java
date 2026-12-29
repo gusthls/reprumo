@@ -19,7 +19,11 @@ public final class WorkoutRequests {
 	private WorkoutRequests() {
 	}
 
-	public record CreateRoutine(@Size(max = 120) String name) {
+	public record CreateRoutine(@Size(max = 120) String name, UUID parentId) {
+		public CreateRoutine(String name) {
+			this(name, null);
+		}
+
 		public CreateRoutine {
 			name = name == null || name.isBlank() ? null : name.strip();
 		}

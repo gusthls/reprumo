@@ -10,6 +10,18 @@ export const routes: Routes = [
     loadComponent: () => import('./home/home').then((module) => module.Home),
   },
   {
+    path: 'treinos',
+    title: 'Meus treinos | RepRumo',
+    canActivate: [authGuard],
+    loadComponent: () => import('./workouts/profiles').then((module) => module.Profiles),
+  },
+  {
+    path: 'treinos/:id',
+    title: 'Perfil de treino | RepRumo',
+    canActivate: [authGuard],
+    loadComponent: () => import('./workouts/profile-detail').then((module) => module.ProfileDetail),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     title: 'Entrar | RepRumo',

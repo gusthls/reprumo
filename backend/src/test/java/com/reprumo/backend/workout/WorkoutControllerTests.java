@@ -68,6 +68,67 @@ class WorkoutControllerTests {
 	}
 
 	@Test
+	void createsNestedProfilesAndStartsFromExistingPerSetTargetsWithoutInventingResults() throws Exception {
+		JsonNode gym = call(post("/api/routines").content("{\"name\":\"Impactus\"}"), 201);
+		String gymId = gym.get("id").asString();
+		assertThat(gym.get("parentId").isNull()).isTrue();
+		JsonNode push = call(post("/api/routines").content(json(Map.of("name", "Push", "parentId", gymId))), 201);
+		String pushId = push.get("id").asString();
+		assertThat(push.get("parentId").asString()).isEqualTo(gymId);
+		JsonNode pull = call(post("/api/routines").content(json(Map.of("name", "Pull", "parentId", gymId))), 201);
+		assertThat(pull.get("parentId").asString()).isEqualTo(gymId);
+		JsonNode roots = call(get("/api/routines"), 200);
+		assertThat(roots.size()).isEqualTo(1);
+		assertThat(roots.get(0).get("id").asString()).isEqualTo(gymId);
+		JsonNode children = call(get("/api/routines").param("parentId", gymId), 200);
+		assertThat(children.size()).isEqualTo(2);
+		assertThat(call(get("/api/routines").param("parentId", pushId), 200).size()).isZero();
+		JsonNode unnamed = call(post("/api/routines").content(json(Map.of("parentId", gymId))), 201);
+		assertThat(unnamed.get("name").asString()).isEqualTo("Treino 3");
+		assertThat(unnamed.get("parentId").asString()).isEqualTo(gymId);
+
+		String exerciseId = createExercise("KG").get("id").asString();
+		JsonNode configured = call(post("/api/routines/" + pushId + "/exercises")
+				.content(planBody(exerciseId, 3, 6, 12, List.of(11, 10, 9))), 201);
+		assertThat(configured.get("exercises").get(0).get("plannedReps").toString()).isEqualTo("[11,10,9]");
+		call(put("/api/routines/" + gymId).content("{\"name\":\"Impactus Centro\"}"), 200);
+		assertThat(call(get("/api/routines/" + pushId), 200).get("parentId").asString()).isEqualTo(gymId);
+		JsonNode session = call(post("/api/routines/" + pushId + "/sessions"), 201);
+		JsonNode sets = session.get("exercises").get(0).get("sets");
+		assertThat(sets.get(0).get("plannedReps").asInt()).isEqualTo(11);
+		assertThat(sets.get(1).get("plannedReps").asInt()).isEqualTo(10);
+		assertThat(sets.get(2).get("plannedReps").asInt()).isEqualTo(9);
+		for (JsonNode set : sets) {
+			assertThat(set.get("completed").asBoolean()).isFalse();
+			assertThat(set.get("actualReps").isNull()).isTrue();
+			assertThat(set.get("actualLoad").isNull()).isTrue();
+		}
+	}
+
+	@Test
+	void rejectsCreatingAWorkoutInsideAnotherWorkoutWithoutChangingExistingData() throws Exception {
+		String gymId = call(post("/api/routines").content("{\"name\":\"Impactus\"}"), 201).get("id").asString();
+		String pushId = call(post("/api/routines").content(json(Map.of("name", "Push", "parentId", gymId))), 201)
+				.get("id").asString();
+		call(post("/api/routines").content(json(Map.of("name", "Another workout", "parentId", pushId))), 400);
+		call(post("/api/routines").content(json(Map.of("parentId", pushId))), 400);
+		assertThat(call(get("/api/routines").param("parentId", pushId), 200).size()).isZero();
+		assertThat(call(get("/api/routines").param("parentId", gymId), 200).size()).isEqualTo(1);
+		assertThat(call(get("/api/routines/" + pushId), 200).get("parentId").asString()).isEqualTo(gymId);
+	}
+
+	@Test
+	void rejectsForeignAndMissingParentsWithoutCreatingOrExposingChildren() throws Exception {
+		String gymId = call(post("/api/routines").content("{\"name\":\"Impactus\"}"), 201).get("id").asString();
+		token = newUserToken();
+		call(post("/api/routines").content(json(Map.of("name", "Push", "parentId", gymId))), 404);
+		call(get("/api/routines").param("parentId", gymId), 404);
+		call(post("/api/routines").content(json(Map.of("parentId", UUID.randomUUID()))), 404);
+		call(post("/api/routines").content("{\"parentId\":\"invalid-id\"}"), 400);
+		assertThat(call(get("/api/routines"), 200).size()).isZero();
+	}
+
+	@Test
 	void exposesTheCompleteWorkoutLifecycleAndOpenApi() throws Exception {
 		String exerciseId = createExercise("KG").get("id").asString();
 		call(get("/api/exercises"), 200);
