@@ -9,6 +9,7 @@ public record Exercise(
 		String description,
 		LoadConvention loadConvention,
 		LoadUnit loadUnit,
+		IncrementRule incrementRule,
 		Instant createdAt,
 		Instant updatedAt) {
 }

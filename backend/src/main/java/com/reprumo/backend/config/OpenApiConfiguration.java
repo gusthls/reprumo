@@ -21,7 +21,7 @@ public class OpenApiConfiguration {
 	OpenAPI openApi(@Value("${app.openapi.server-url}") String serverUrl) {
 		return new OpenAPI()
 				.info(new Info().title("RepRumo API").version("1.0.0")
-						.description("User registration and bearer token authentication API."))
+						.description("User registration, bearer authentication, private routines and workout sessions."))
 				.components(new Components().addSecuritySchemes("bearerAuth",
 						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
 				.servers(List.of(new Server().url(serverUrl).description("Development API")));
