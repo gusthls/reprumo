@@ -1,8 +1,11 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuHarness } from '@angular/material/menu/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { Auth } from './auth/auth';
 
 describe('App theme control', () => {
   let fixture: ComponentFixture<App>;
@@ -13,11 +16,12 @@ describe('App theme control', () => {
     document.documentElement.removeAttribute('data-theme-storage-error');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
   });
 
   afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
     vi.restoreAllMocks();
     localStorage.removeItem('reprumo.theme');
     document.documentElement.removeAttribute('data-theme');
@@ -62,5 +66,30 @@ describe('App theme control', () => {
     const warning = fixture.nativeElement.querySelector('[role="status"]');
     expect(warning.textContent).toContain('apenas nesta aba');
     expect(await (await menu.host()).getAttribute('aria-describedby')).toBe(warning.id);
+  });
+
+  it('switches from guest links to account navigation after current-user verification', async () => {
+    await render();
+    expect(fixture.nativeElement.querySelector('nav a[href="/cadastro"]')).not.toBeNull();
+    TestBed.inject(Auth)
+      .login({ email: 'alex@example.com', password: 'test-password' })
+      .subscribe();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/login').flush({
+      accessToken: 'test-access-token',
+      tokenType: 'Bearer',
+      expiresIn: 10800,
+    });
+    http.expectOne('/api/auth/me').flush({
+      id: 'user-id',
+      name: 'Alex',
+      email: 'alex@example.com',
+      createdAt: '2026-12-29T00:00:00Z',
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('nav a[href="/inicio"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('nav button').textContent.trim()).toBe('Sair');
+    expect(fixture.nativeElement.querySelector('nav a[href="/login"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('nav a[href="/cadastro"]')).toBeNull();
   });
 });

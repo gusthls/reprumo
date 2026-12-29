@@ -1,12 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { Auth } from '../auth/auth';
 import { Login } from './login';
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   let http: HttpTestingController;
+  let navigate: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -15,6 +17,7 @@ describe('Login', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(Login);
     http = TestBed.inject(HttpTestingController);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
   });
 
@@ -50,6 +53,14 @@ describe('Login', () => {
       tokenType: 'Bearer',
       expiresIn: 10800,
     });
+    const me = http.expectOne('/api/auth/me');
+    expect(me.request.headers.get('Authorization')).toBe('Bearer test-access-token');
+    me.flush({
+      id: 'user-id',
+      name: 'Alex',
+      email: 'alex@example.com',
+      createdAt: '2026-12-29T00:00:00Z',
+    });
     fixture.detectChanges();
   }
 
@@ -80,7 +91,7 @@ describe('Login', () => {
     fill('x'.repeat(length));
     submit();
     authenticate();
-    expect(fixture.nativeElement.textContent).toContain('Login validado');
+    expect(navigate).toHaveBeenCalledWith('/inicio', { replaceUrl: true });
   });
 
   it('normalizes only email, prevents duplicate requests and clears credentials after success', () => {
@@ -98,19 +109,21 @@ describe('Login', () => {
     expect(fixture.nativeElement.querySelector('form').getAttribute('aria-busy')).toBe('true');
     expect(fixture.nativeElement.querySelector('mat-progress-bar')).not.toBeNull();
     request.flush({ accessToken: 'test-access-token', tokenType: 'Bearer', expiresIn: 10800 });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(input('login-password').disabled).toBe(true);
+    http.expectOne('/api/auth/me').flush({
+      id: 'user-id',
+      name: 'Alex',
+      email: 'alex@example.com',
+      createdAt: '2026-12-29T00:00:00Z',
+    });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(
-      'Login validado',
-    );
-    expect(fixture.nativeElement.querySelector('input')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith('/inicio', { replaceUrl: true });
+    expect(TestBed.inject(Auth).user()?.name).toBe('Alex');
     expect(fixture.nativeElement.textContent).not.toContain(password);
     expect(fixture.nativeElement.textContent).not.toContain('test-access-token');
     expect(storage).not.toHaveBeenCalled();
-    http.expectNone('/api/auth/me');
-    const back: HTMLButtonElement = fixture.nativeElement.querySelector('.submit-button');
-    back.click();
-    fixture.detectChanges();
     expect(input('login-password').value).toBe('');
     expect(input('login-email').value).toBe('');
   });
@@ -132,7 +145,7 @@ describe('Login', () => {
     setValue('login-password', 'senha corrigida');
     submit();
     authenticate();
-    expect(fixture.nativeElement.textContent).toContain('Login validado');
+    expect(navigate).toHaveBeenCalledWith('/inicio', { replaceUrl: true });
   });
 
   it.each([
@@ -203,6 +216,38 @@ describe('Login', () => {
     const request = http.expectOne('/api/auth/login');
     fixture.destroy();
     expect(request.cancelled).toBe(true);
+  });
+
+  it('cancels current-user verification when leaving before it completes', () => {
+    fill();
+    submit();
+    http.expectOne('/api/auth/login').flush({
+      accessToken: 'test-access-token',
+      tokenType: 'Bearer',
+      expiresIn: 10800,
+    });
+    const request = http.expectOne('/api/auth/me');
+    fixture.destroy();
+    expect(request.cancelled).toBe(true);
+    expect(TestBed.inject(Auth).user()).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows a verification failure instead of blaming valid credentials', () => {
+    fill();
+    submit();
+    http.expectOne('/api/auth/login').flush({
+      accessToken: 'test-access-token',
+      tokenType: 'Bearer',
+      expiresIn: 10800,
+    });
+    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'Não foi possível validar sua sessão',
+    );
+    expect(input('login-password').disabled).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('provides a real registration link and password manager hints', () => {

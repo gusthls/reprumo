@@ -7,11 +7,17 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresIn: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LoginApi {
   private readonly http = inject(HttpClient);
 
-  login(request: LoginRequest): Observable<void> {
+  login(request: LoginRequest): Observable<LoginResponse> {
     return this.http.post<unknown>('/api/auth/login', request).pipe(
       map((response) => {
         if (
@@ -29,7 +35,11 @@ export class LoginApi {
         ) {
           throw new Error('Resposta de autenticação inválida.');
         }
-        // Session ownership and authenticated navigation are deferred to 0006.
+        return {
+          accessToken: response.accessToken,
+          tokenType: response.tokenType,
+          expiresIn: response.expiresIn,
+        };
       }),
     );
   }

@@ -7,10 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput, MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
+import { Auth } from '../auth/auth';
 import { emailValidators, notBlank } from '../shared/auth-validators';
-import { LoginApi } from './login-api';
 
 @Component({
   selector: 'app-login',
@@ -27,13 +27,13 @@ import { LoginApi } from './login-api';
   styleUrl: '../shared/auth-form.scss',
 })
 export class Login {
-  private readonly api = inject(LoginApi);
+  protected readonly auth = inject(Auth);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly inputs = viewChildren(MatInput);
 
   protected readonly submitting = signal(false);
-  protected readonly authenticated = signal(false);
   protected readonly error = signal('');
   protected readonly showPassword = signal(false);
   protected readonly form = this.fb.group({
@@ -47,7 +47,7 @@ export class Login {
   }
 
   protected submit(): void {
-    if (this.submitting() || this.authenticated()) {
+    if (this.submitting()) {
       return;
     }
     this.normalizeEmail();
@@ -62,21 +62,36 @@ export class Login {
     this.showPassword.set(false);
     this.submitting.set(true);
     this.form.disable();
-    this.api
+    this.auth
       .login(this.form.getRawValue())
       .pipe(
+        switchMap(() => {
+          this.form.reset();
+          return this.router.navigateByUrl('/inicio', { replaceUrl: true });
+        }),
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.submitting.set(false)),
+        finalize(() => {
+          this.submitting.set(false);
+          this.form.enable();
+        }),
       )
       .subscribe({
-        next: () => {
-          this.form.enable();
-          this.form.reset();
-          this.authenticated.set(true);
+        next: (navigated) => {
+          if (!navigated) {
+            this.error.set(
+              'Você entrou, mas não foi possível abrir o início. Use o link Início no cabeçalho.',
+            );
+          }
         },
         error: (error: unknown) => {
           this.form.enable();
-          if (error instanceof HttpErrorResponse && error.status === 401) {
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === 401 &&
+            error.url?.endsWith('/api/auth/me')
+          ) {
+            this.error.set('Não foi possível validar sua sessão. Tente entrar novamente.');
+          } else if (error instanceof HttpErrorResponse && error.status === 401) {
             this.error.set('E-mail ou senha incorretos. Confira seus dados e tente novamente.');
             this.form.controls.password.reset();
             this.inputs()
