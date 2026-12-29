@@ -20,6 +20,19 @@ npm ci
 
 Em containers novos, essa instalacao tambem e feita pelo `postCreateCommand`.
 
+O backend exige uma chave secreta para assinar tokens JWT. Gere uma chave aleatoria
+e mantenha-a em local seguro, fora do repositorio:
+
+```bash
+export REPRUMO_JWT_SECRET="$(openssl rand -base64 32)"
+```
+
+Configure essa variavel no ambiente que inicia o backend. Para manter os tokens
+validos entre reinicializacoes, reutilize a mesma chave armazenada com seguranca.
+Rotacionar a chave invalida todos os tokens existentes. Para usar as tarefas do
+VS Code, a variavel precisa estar presente no ambiente do processo que as inicia;
+caso contrario, inicie o backend manualmente no terminal configurado.
+
 Para iniciar os dois servidores, use **Terminal > Run Task > RepRumo: iniciar tudo**.
 Ou execute em dois terminais, a partir da raiz:
 
@@ -43,9 +56,16 @@ Para parar os servidores, use `Ctrl+C` nos terminais ou termine as tarefas.
 ## PostgreSQL e Flyway
 
 As migracoes SQL ficam em `backend/src/main/resources/db/migration/`.
-A primeira, `V1__create_application_schema.sql`, cria o schema `reprumo`, sem
-inventar tabelas de negocio. Nas proximas migracoes, use nomes como
-`V2__create_nome_da_tabela.sql` e qualifique as tabelas com `reprumo.nome_da_tabela`.
+A primeira, `V1__create_application_schema.sql`, cria o schema `reprumo`.
+A segunda, `V2__create_exercise.sql`, cria o catalogo inicial de exercicios.
+A terceira, `V3__create_app_user.sql`, cria os usuarios com e-mail unico e hash
+de senha.
+A quarta, `V4__create_workout_management.sql`, adiciona propriedade dos exercicios,
+rotinas, sessoes e historico de progressao. Exercicios legados sem proprietario
+sao preservados, mas nao ficam acessiveis pela API; nao sao atribuidos
+automaticamente a nenhum usuario.
+Nas proximas migracoes, incremente a versao e qualifique as tabelas com
+`reprumo.nome_da_tabela`.
 
 O Flyway executa automaticamente ao iniciar o Spring. O historico fica na tabela
 `flyway_schema_history` do schema padrao da conexao (neste ambiente, `reprumo`).
@@ -75,12 +95,285 @@ cd backend
 ./mvnw verify
 ```
 
-Os testes do backend usam H2 em memoria no perfil `test`, sem alterar seu
-PostgreSQL. A compatibilidade com PostgreSQL tambem deve ser conferida iniciando
-o backend no container e verificando a migracao nos logs.
+Os testes padrao do backend usam H2 em memoria no perfil `test`, sem alterar seu
+PostgreSQL. Para validar tambem a migracao e a persistencia no PostgreSQL do
+Dev Container:
+
+```bash
+cd backend
+REPRUMO_POSTGRES_TEST=true ./mvnw -Dtest=ExercisePostgresTests,UserPostgresTests,WorkoutPostgresTests test
+```
+
+Esses testes aplicam as migracoes pendentes ao banco configurado pelas variaveis
+`SPRING_DATASOURCE_*`. Os registros criados durante os testes sofrem rollback; as
+migracoes permanecem aplicadas. Execute apenas em um banco de desenvolvimento.
 
 ```bash
 cd frontend
 npm test -- --watch=false
 npm run build
 ```
+
+## Exercicios privados
+
+Cada usuario autenticado possui seu catalogo privado. O mesmo exercicio pode
+ser usado em rotinas diferentes, com cargas e metas independentes. A identidade
+do proprietario vem exclusivamente do JWT, nunca do corpo da requisicao.
+O cadastro possui:
+
+- `id`: UUID gerado pelo backend.
+- `name`: obrigatorio, ate 120 caracteres, sem espacos nas extremidades.
+- `description`: opcional, ate 1000 caracteres.
+- `load_convention`: `PER_DUMBBELL` (carga por halter), `TOTAL_BARBELL` (carga
+  total da barra) ou `MACHINE_DISPLAY` (valor indicado na maquina).
+- `load_unit`: `KG`, `LBS` ou `PLATES`. Placas representam a contagem inteira
+  indicada pela maquina e exigem `MACHINE_DISPLAY`; nao ha conversao automatica.
+- `increment_rule`: incremento `FIXED`, por faixas `TIERED` ou `MANUAL`.
+- `created_at` e `updated_at`: instantes em UTC, iguais na criacao.
+
+Exercicios com o mesmo nome sao permitidos. Unidade e convencao nao podem ser
+alteradas: crie outro exercicio para uma medida diferente. Nome, descricao e
+regra de incremento podem ser editados sem modificar os snapshots das sessoes.
+Series, cargas e reps pertencem ao plano da rotina e aos registros de sessao,
+nao ao catalogo.
+
+## Cadastro de usuarios
+
+O unico endpoint de usuarios nesta etapa e `POST /api/users`. O cadastro recebe
+`name` (1 a 100 caracteres), `email` (ate 254 caracteres) e `password` (12 a 128
+caracteres). Nome e e-mail perdem espacos nas extremidades; o e-mail e convertido
+para minusculas e protegido por uma restricao unica no banco. A senha nao e
+normalizada nem truncada.
+
+O backend gera um UUID e retorna HTTP 201 com `id`, `name`, `email` e `createdAt`.
+Senhas e hashes nunca aparecem na resposta. A senha e armazenada usando Spring
+Security Crypto, com PBKDF2-HMAC-SHA256, 600.000 iteracoes e salt aleatorio de 16
+bytes. O identificador do algoritmo e persistido junto do hash para permitir
+evolucao futura.
+
+Para iniciar manualmente com Swagger habilitado:
+
+```bash
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI JSON: http://localhost:8080/v3/api-docs
+
+A documentacao fica desabilitada sem o perfil `dev`. O servidor anunciado no
+OpenAPI pode ser configurado por `OPENAPI_SERVER_URL`. O HTTP local e apenas
+para desenvolvimento; ambientes publicados devem usar HTTPS.
+
+Exemplo de cadastro, com senha ficticia (troque-a para uso real):
+
+```bash
+curl -i http://localhost:8080/api/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Alex","email":"alex@example.com","password":"example-only-long-password"}'
+```
+
+Requisicoes invalidas retornam 400, e-mail duplicado retorna 409, e tipos de
+midia nao suportados retornam 415 ou 406. Os erros usam `application/problem+json`
+com `type`, `title`, `status`, `detail`, `instance` e `errors`, sem ecoar senhas
+ou detalhes internos de SQL. Campos desconhecidos sao rejeitados.
+
+O cadastro e publico e nao autentica automaticamente o usuario. Nao existe
+listagem publica de usuarios.
+
+## Autenticacao
+
+Envie as credenciais cadastradas para obter um JWT:
+
+```bash
+curl -i http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alex@example.com","password":"example-only-long-password"}'
+```
+
+A resposta contem `accessToken`, `tokenType` (`Bearer`) e `expiresIn` (10800
+segundos). Use o token para consultar o usuario autenticado:
+
+```bash
+curl -i http://localhost:8080/api/auth/me \
+  -H "Authorization: Bearer SEU_TOKEN"
+```
+
+E-mail ou senha incorretos retornam a mesma resposta 401. Tokens invalidos,
+expirados ou de usuarios inexistentes tambem recebem 401. Cadastro, login e
+saude continuam publicos; novas rotas exigem autenticacao por padrao.
+
+O token dura tres horas e nao possui refresh nem revogacao individual ou logout
+no servidor. Remover o token do cliente nao invalida copias existentes; elas
+continuam validas ate a expiracao ou a rotacao da chave. Use HTTPS em ambientes
+publicados, proteja a chave e os tokens, e configure limites de tentativas no
+gateway antes de disponibilizar o login publicamente.
+
+Annotations OpenAPI nao garantem aprovacao em uma auditoria 42Crunch: o documento
+e o ambiente publicado precisam ser auditados com o perfil de regras desejado.
+
+## Workout management: contrato da API
+
+Todas as rotas abaixo exigem `Authorization: Bearer <token>` e retornam
+`Cache-Control: no-store`. Recursos de outro usuario recebem 404, sem revelar
+se existem. Erros de validacao recebem 400; conflitos com o estado atual, 409.
+Esta entrega e somente API; nao inclui telas no frontend.
+
+| Metodo | Rota | Resultado |
+| --- | --- | --- |
+| POST | `/api/exercises` | Cria exercicio privado (201) |
+| GET | `/api/exercises` | Lista catalogo privado |
+| GET | `/api/exercises/{exerciseId}` | Consulta exercicio |
+| PUT | `/api/exercises/{exerciseId}` | Edita nome, descricao e regra; exige mesma unidade/convencao |
+| POST | `/api/routines` | Cria rotina (201); `{}` usa `Perfil N` |
+| GET | `/api/routines` | Lista rotinas e planos para os proximos treinos |
+| GET | `/api/routines/{routineId}` | Consulta plano atual e ordem dos exercicios |
+| PUT | `/api/routines/{routineId}` | Renomeia: `{"name":"Push"}` |
+| POST | `/api/routines/{routineId}/exercises` | Adiciona exercicio ao final da rotina (201) |
+| PUT | `/api/routines/{routineId}/exercises/{planId}` | Substitui configuracao desse plano |
+| DELETE | `/api/routines/{routineId}/exercises/{planId}` | Remove da rotina e retorna rotina atualizada; preserva historico |
+| PUT | `/api/routines/{routineId}/order` | Recebe `{"exerciseIds":["planId2","planId1"]}` |
+| POST | `/api/routines/{routineId}/sessions` | Inicia sessao com snapshot do plano (201), sem corpo |
+| GET | `/api/routines/{routineId}/sessions` | Lista historico de sessoes |
+| GET | `/api/sessions/{sessionId}` | Consulta snapshot, resultados e estado da sessao |
+| PUT | `/api/sessions/{sessionId}/exercises/{sessionExerciseId}/sets/{number}` | Registra ou corrige uma serie |
+| POST | `/api/sessions/{sessionId}/finish` | Finaliza e calcula proximo plano/recomendacoes, sem corpo |
+| POST | `/api/sessions/{sessionId}/cancel` | Encerra sem progressao, sem corpo |
+| GET | `/api/routines/{routineId}/progressions` | Lista recomendacoes pendentes, confirmadas e substituidas |
+| POST | `/api/progressions/{progressionId}/confirm` | Confirma sugestao ou carga maior ajustada pelo usuario |
+
+A ordem usa os IDs das associacoes (`planId`), nao os IDs do catalogo.
+Todos os IDs precisam pertencer aos respectivos recursos e ao usuario.
+Nao e permitido adicionar o mesmo exercicio duas vezes na mesma rotina.
+O limite tecnico e de 100 exercicios por rotina.
+
+### Planos, sessoes e progressao
+
+- De 1 a 10 series por exercicio; reps minimas de 1 a 100 e maximas entre
+  as minimas e 100. As reps reais aceitam de 0 a 100.
+- `plannedReps` e opcional: se omitido, todas as series comecam no minimo.
+  Quando informado, deve conter uma meta por serie, dentro da faixa configurada.
+- Cargas entre 0 e 999999.999, com ate tres casas decimais em kg/lbs; placas
+  exigem inteiros. A carga inicial e informada pelo usuario.
+- Uma sessao em andamento por rotina. Adicao/remocao, reordenacao e alteracao
+  dos planos ficam bloqueadas ate finalizar ou cancelar. Renomear e permitido.
+- A sessao preserva nome da rotina, ordem, nomes dos exercicios, unidade,
+  convencao, regra de incremento, carga e reps planejadas no momento do inicio.
+- Series pendentes tem `completed:false`, `actualReps:null` e `actualLoad:null`.
+  Marcar `completed:true` preenche valores omitidos com os planejados.
+  Valores reais ja corrigidos sao preservados em repeticoes da mesma requisicao.
+  Desmarcar com `{"completed":false}` limpa os valores reais.
+- E permitido finalizar treino incompleto. Um exercicio so progride se todas
+  as suas series estiverem concluidas, atingirem as metas e tiverem sido
+  realizadas com a carga planejada. Carga real diferente permanece no historico,
+  mas nao gera progressao automatica.
+- Se alguma meta planejada ainda estiver abaixo do maximo, aumenta somente
+  uma rep da serie com menor meta; empate favorece a serie de menor numero.
+  A carga permanece igual. O resultado so altera o plano da proxima sessao.
+- Quando todas as metas planejadas estao no maximo e foram atingidas,
+  cria recomendacao `PENDING`, sem mudar carga ou reps do plano.
+- A confirmacao aplica a carga sugerida ou uma carga ajustada maior que a
+  anterior e redefine todas as metas para o minimo. Historico da sessao,
+  carga anterior, sugestao, carga confirmada, ajuste e datas ficam preservados.
+- Fechar ou cancelar o dialogo de confirmacao no cliente nao envia requisicao:
+  a recomendacao fica pendente e o plano continua igual. Iniciar nova sessao
+  ou editar a estrutura/plano da rotina marca recomendacoes pendentes como
+  `SUPERSEDED`, impedindo confirmacao obsoleta. Renomear nao as invalida.
+- Finalizacao, cancelamento e confirmacao repetidos nao aplicam progressao
+  novamente. Confirmar uma recomendacao ja confirmada com outra carga recebe 409.
+- Sessoes concluidas ou canceladas nao podem ser editadas. Cancelar uma sessao
+  preserva seus registros, mas nao modifica o plano nem cria progressao.
+
+Regras de incremento:
+
+```json
+{"type":"FIXED","increment":5}
+```
+
+```json
+{
+  "type": "TIERED",
+  "bands": [
+    {"from": 0, "increment": 1},
+    {"from": 10, "increment": 2}
+  ]
+}
+```
+
+Os limites `from` sao inclusivos, crescentes, com a primeira faixa em zero.
+Assim, 9 kg recebe +1 kg e 10 kg recebe +2 kg. Ate 20 faixas por regra.
+Na modalidade `MANUAL`, use `{"type":"MANUAL"}`; a recomendacao nao possui
+`suggestedLoad` e a confirmacao exige `load`. Uma sugestao calculada acima
+do limite tecnico de carga impede finalizar a sessao com erro 409 explicito.
+
+### Roteiro no Bruno
+
+Inicie o backend com a chave JWT configurada, cadastre um usuario e faca login.
+Configure `baseUrl=http://localhost:8080` e o Bearer Token da colecao.
+Nos POST/PUT com corpo, use JSON e `Content-Type: application/json`.
+Os UUIDs abaixo devem ser substituidos pelos retornados em cada etapa.
+
+1. **POST `{{baseUrl}}/api/exercises`** (201):
+
+   ```json
+   {
+     "name": "Puxada na polia",
+     "description": "Valor indicado pela maquina",
+     "loadConvention": "MACHINE_DISPLAY",
+     "loadUnit": "KG",
+     "incrementRule": {"type": "FIXED", "increment": 5}
+   }
+   ```
+
+   Guarde `id` como `exerciseId`.
+
+2. **POST `{{baseUrl}}/api/routines`**, com `{}` (201).
+   Guarde `id` como `routineId`; o nome inicial sera `Perfil 1` se for o primeiro.
+
+3. **POST `{{baseUrl}}/api/routines/{{routineId}}/exercises`** (201):
+
+   ```json
+   {
+     "exerciseId": "{{exerciseId}}",
+     "numberOfSets": 3,
+     "minReps": 6,
+     "maxReps": 10,
+     "plannedLoad": 20,
+     "plannedReps": [10, 10, 10]
+   }
+   ```
+
+   Neste exemplo as metas sao preenchidas no maximo para testar logo a
+   confirmacao de carga. Para iniciar normalmente no minimo, omita `plannedReps`.
+   O retorno e a rotina completa; `exercises[0].id` e o `planId`.
+
+4. **POST `{{baseUrl}}/api/routines/{{routineId}}/sessions`**, sem corpo (201).
+   Guarde `id` como `sessionId` e `exercises[0].id` como `sessionExerciseId`.
+   Este ultimo e um novo ID do snapshot, diferente do `exerciseId` e do `planId`.
+
+5. **PUT `{{baseUrl}}/api/sessions/{{sessionId}}/exercises/{{sessionExerciseId}}/sets/1`**:
+
+   ```json
+   {"completed": true}
+   ```
+
+   Repita para `/sets/2` e `/sets/3`. As reps reais serao 10 e a carga real, 20.
+   Para corrigir uma serie, envie por exemplo
+   `{"completed":true,"actualReps":8,"actualLoad":20}` antes de finalizar.
+
+6. **POST `{{baseUrl}}/api/sessions/{{sessionId}}/finish`**, sem corpo.
+   **GET `{{baseUrl}}/api/routines/{{routineId}}/progressions`**:
+   se as tres series atingiram 10 reps, havera recomendacao de 25 kg.
+   Guarde o `id` dessa recomendacao como `progressionId`.
+
+7. **POST `{{baseUrl}}/api/progressions/{{progressionId}}/confirm`**, com `{}`,
+   aceita os 25 kg. Para ajustar, envie por exemplo `{"load":22.5}`.
+
+8. **GET `{{baseUrl}}/api/routines/{{routineId}}`**:
+   a carga sera a confirmada, com metas `[6,6,6]`.
+   **GET `{{baseUrl}}/api/sessions/{{sessionId}}`** continua mostrando
+   as metas/resultados antigos, de 10 reps a 20 kg.
+
+Para testar progressao de reps, crie outro plano com `[8,7,7]`, faixa de 6 a 10,
+conclua todas as series e finalize. O proximo plano sera `[8,8,7]`, sem mudar
+a carga e sem criar recomendacao de aumento de peso.
