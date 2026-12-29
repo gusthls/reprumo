@@ -1,0 +1,169 @@
+<main class="auth-layout" aria-labelledby="registration-title">
+  @if (registered()) {
+    <section class="success" role="status" aria-live="polite">
+      <svg class="success-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="23" />
+        <path d="m15 24 6 6 12-13" />
+      </svg>
+      <h1 id="registration-title">Conta criada com sucesso!</h1>
+      <p>Seu cadastro no RepRumo está pronto.</p>
+      <div class="next-step">
+        <h2>E agora?</h2>
+        <p>Entre com seu e-mail e senha para continuar. O cadastro não inicia uma sessão.</p>
+        <a routerLink="/login">Entrar na minha conta</a>
+      </div>
+    </section>
+  } @else {
+    <header class="form-header">
+      <h1 id="registration-title">Criar sua conta</h1>
+      <p>
+        Um lugar para organizar seus treinos<br class="desktop-break" />
+        e acompanhar sua evolução.
+      </p>
+    </header>
+
+    @if (error()) {
+      <div class="error-summary" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v6m0 3v1" />
+        </svg>
+        <p>{{ error() }}</p>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()" novalidate>
+      <p class="required-note">Todos os campos são obrigatórios.</p>
+
+      <div class="field">
+        <label for="name">Nome</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input
+            matInput
+            id="name"
+            formControlName="name"
+            autocomplete="name"
+            placeholder="Seu nome"
+            maxlength="100"
+            (blur)="normalizeIdentity()"
+            required
+          />
+          @if (form.controls.name.hasError('maxlength')) {
+            <mat-error>Use no máximo 100 caracteres.</mat-error>
+          } @else {
+            <mat-error>Informe seu nome.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input
+            matInput
+            id="email"
+            type="email"
+            inputmode="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="voce@exemplo.com"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="254"
+            (blur)="normalizeIdentity()"
+            (input)="error.set('')"
+            required
+          />
+          @if (form.controls.email.hasError('duplicate')) {
+            <mat-error>Este e-mail já está cadastrado.</mat-error>
+          } @else {
+            <mat-error>Informe um e-mail válido, com até 254 caracteres.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input
+            matInput
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            minlength="12"
+            placeholder="Crie uma senha"
+            required
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            class="password-toggle"
+            type="button"
+            [disabled]="submitting()"
+            [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Ocultar senhas' : 'Mostrar senhas'"
+            [matTooltip]="showPassword() ? 'Ocultar senhas' : 'Mostrar senhas'"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              @if (showPassword()) {
+                <path
+                  d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A12 12 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.9M6.3 6.3A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.7-1.6"
+                />
+              } @else {
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              }
+            </svg>
+          </button>
+          <mat-hint>De 12 a 128 caracteres. Espaços também contam.</mat-hint>
+          <mat-error
+            >A senha deve ter de 12 a 128 caracteres e não pode conter apenas espaços.</mat-error
+          >
+        </mat-form-field>
+      </div>
+
+      <div class="field">
+        <label for="confirm-password">Confirmar senha</label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <input
+            matInput
+            id="confirm-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            placeholder="Repita sua senha"
+            [errorStateMatcher]="confirmErrorState"
+            required
+          />
+          @if (
+            form.hasError('passwordMismatch') && !form.controls.confirmPassword.hasError('required')
+          ) {
+            <mat-error>As senhas precisam ser iguais.</mat-error>
+          } @else {
+            <mat-error>Confirme sua senha.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="submit-area">
+        <button mat-flat-button type="submit" class="submit-button" [disabled]="submitting()">
+          {{ submitting() ? 'Criando conta...' : 'Criar conta' }}
+          @if (!submitting()) {
+            <svg class="submit-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          }
+        </button>
+        <div class="submission-progress">
+          @if (submitting()) {
+            <mat-progress-bar mode="indeterminate" aria-label="Criando sua conta" />
+          }
+        </div>
+      </div>
+    </form>
+
+    <p class="account-note">Já tem uma conta? <a routerLink="/login">Entrar</a></p>
+  }
+</main>

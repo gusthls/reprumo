@@ -1,0 +1,12 @@
+<main class="home-layout" aria-labelledby="home-title">
+  <header>
+    <p class="eyebrow">Sua conta</p>
+    <h1 id="home-title">Olá, {{ auth.user()?.name }}.</h1>
+    <p class="email">{{ auth.user()?.email }}</p>
+  </header>
+  <section aria-labelledby="workouts-title">
+    <h2 id="workouts-title">Seus treinos</h2>
+    <p>Organize seus perfis e defina os exercícios de cada treino.</p>
+    <a mat-flat-button routerLink="/treinos">Meus treinos</a>
+  </section>
+</main>

@@ -1,6 +1,70 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: 'system-ui',
+        brand-family: 'system-ui',
+      ),
+      density: 0,
+    )
+  );
+
+  --rr-background: light-dark(#fcfcfd, #10151f);
+  --rr-surface: light-dark(#fff, #192231);
+  --rr-text: light-dark(#172338, #e6ecf5);
+  --rr-muted: light-dark(#5b6678, #adb9cb);
+  --rr-label: light-dark(#2e3b50, #ccd6e5);
+  --rr-border: light-dark(#e3e7ed, #303e53);
+  --rr-input-border: light-dark(#7b8698, #64748b);
+  --rr-input-hover: light-dark(#536074, #b3c2d6);
+  --rr-placeholder: light-dark(#657185, #a5b2c4);
+  --rr-action: light-dark(#2558ba, #a8c7fa);
+  --rr-action-text: light-dark(#fff, #092750);
+  --rr-link: light-dark(#214da0, #adcaff);
+  --rr-focus: light-dark(#2463b5, #adcaff);
+  --rr-error-background: light-dark(#fff5f3, #351c20);
+  --rr-error-text: light-dark(#9c2920, #ffb4ab);
+  --rr-error-border: light-dark(#e7bdb7, #94535a);
+  --rr-success: light-dark(#276047, #98d5b2);
+  --rr-success-background: light-dark(#edf5f0, #16352a);
+  --rr-success-border: light-dark(#c2dace, #44745b);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--rr-background);
+  color: var(--rr-text);
   font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--rr-focus);
+  outline-offset: 3px;
 }

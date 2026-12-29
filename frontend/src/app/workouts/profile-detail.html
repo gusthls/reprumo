@@ -1,0 +1,507 @@
+<main
+  class="workouts-layout"
+  aria-labelledby="profile-title"
+  [attr.aria-busy]="loading() || saving()"
+>
+  <a
+    class="back-link"
+    [routerLink]="routine()?.parentId ? ['/treinos', routine()?.parentId] : ['/treinos']"
+  >
+    {{ routine()?.parentId ? '← Voltar ao perfil' : '← Meus treinos' }}
+  </a>
+  @if (loading()) {
+    <h1 id="profile-title">Carregando perfil</h1>
+    <mat-progress-bar mode="indeterminate" aria-label="Carregando perfil e exercícios" />
+  } @else if (!routine()) {
+    <h1 id="profile-title">Perfil indisponível</h1>
+  }
+  @if (error()) {
+    <div class="feedback error" role="alert">
+      <p>{{ error() }}</p>
+      <button mat-button type="button" [disabled]="saving() || loading()" (click)="load()">
+        Atualizar perfil
+      </button>
+    </div>
+  }
+  @if (notice()) {
+    <p class="feedback" role="status">{{ notice() }}</p>
+  }
+
+  @if (routine(); as profile) {
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">{{ profile.parentId ? 'Treino' : 'Perfil' }}</p>
+        <h1 id="profile-title">{{ profile.name }}</h1>
+        <p>
+          @if (profile.parentId) {
+            {{ profile.exercises.length }}
+            {{ profile.exercises.length === 1 ? 'exercício' : 'exercícios' }}
+          } @else {
+            {{ children().length }}
+            {{ children().length === 1 ? 'treino' : 'treinos' }}
+          }
+        </p>
+      </div>
+      <button
+        mat-button
+        type="button"
+        [disabled]="saving() || editing() || creatingChild()"
+        (click)="beginRename()"
+      >
+        Renomear
+      </button>
+    </header>
+
+    @if (renaming()) {
+      <form class="editor" [formGroup]="renameForm" (ngSubmit)="rename()" novalidate>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ profile.parentId ? 'Nome do treino' : 'Nome do perfil' }}</mat-label>
+          <input matInput id="rename-profile" formControlName="name" maxlength="120" required />
+          <mat-error>Informe um nome com até 120 caracteres.</mat-error>
+        </mat-form-field>
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="saving()">Salvar nome</button>
+          <button mat-button type="button" [disabled]="saving()" (click)="renaming.set(false)">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (!profile.parentId || children().length) {
+      <section class="child-profiles" aria-labelledby="child-profiles-title">
+        <div class="page-heading">
+          <div>
+            <h2 id="child-profiles-title">
+              {{
+                profile.parentId
+                  ? 'Treinos cadastrados anteriormente'
+                  : 'Treinos de ' + profile.name
+              }}
+            </h2>
+            @if (profile.parentId) {
+              <p>
+                Estes cadastros continuam acessíveis, mas não é mais possível criar treinos dentro
+                de outro treino.
+              </p>
+            } @else {
+              <p>Escolha um treino para ver e adicionar seus exercícios.</p>
+            }
+          </div>
+          @if (!profile.parentId) {
+            <button
+              mat-flat-button
+              class="add-button"
+              type="button"
+              [disabled]="saving() || editing() || renaming()"
+              (click)="beginChild()"
+            >
+              Novo treino
+            </button>
+          }
+        </div>
+        @if (creatingChild() && !profile.parentId) {
+          <form class="editor" [formGroup]="childForm" (ngSubmit)="createChild()" novalidate>
+            <h2>Novo treino em {{ profile.name }}</h2>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Nome do treino (opcional)</mat-label>
+              <input
+                matInput
+                id="child-profile-name"
+                formControlName="name"
+                maxlength="120"
+                autocomplete="off"
+              />
+              <mat-hint>Por exemplo: Push. Em branco, usamos Treino 1, Treino 2 etc.</mat-hint>
+              <mat-error>Use até 120 caracteres.</mat-error>
+            </mat-form-field>
+            <div class="actions">
+              <button mat-flat-button type="submit" [disabled]="saving()">
+                {{ saving() ? 'Criando...' : 'Criar treino' }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                (click)="creatingChild.set(false)"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
+        <ul class="profile-list">
+          @for (child of children(); track child.id) {
+            <li>
+              <a [routerLink]="['/treinos', child.id]">
+                <span
+                  ><strong>{{ child.name }}</strong
+                  ><small
+                    >{{ child.exercises.length }}
+                    {{ child.exercises.length === 1 ? 'exercício' : 'exercícios' }}</small
+                  ></span
+                >
+                <span aria-hidden="true">→</span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (!children().length && !creatingChild()) {
+          <p class="hint">
+            Crie seu primeiro treino, como Push, Pull ou Legs. Os exercícios ficam dentro dele.
+          </p>
+        }
+      </section>
+    }
+
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Salvando alterações" />
+    }
+    @if (profile.parentId || profile.exercises.length) {
+      @if (profile.parentId) {
+        <h2 class="section-title">Exercícios de {{ profile.name }}</h2>
+      } @else {
+        <h2 class="section-title">Exercícios cadastrados anteriormente</h2>
+        <p class="hint">
+          Estes exercícios foram salvos diretamente no perfil e continuam disponíveis para edição.
+          Para adicionar novos exercícios, abra um treino acima.
+        </p>
+      }
+      @if (!editing() && profile.parentId) {
+        <button
+          mat-flat-button
+          class="add-button"
+          type="button"
+          [disabled]="saving() || renaming() || creatingChild() || profile.exercises.length >= 100"
+          (click)="openEditor()"
+        >
+          Adicionar exercício
+        </button>
+        @if (profile.exercises.length >= 100) {
+          <p>Este treino atingiu o limite de 100 exercícios.</p>
+        }
+      }
+
+      @if (editing()) {
+        <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <h2>{{ editingPlan() ? 'Editar planejamento' : 'Adicionar exercício' }}</h2>
+          @if (editingPlan(); as plan) {
+            <p>
+              <strong>{{ plan.name }}</strong> · {{ units[plan.loadUnit] }} ·
+              {{ conventions[plan.loadConvention] }}
+            </p>
+            <p class="hint">
+              Ajuste as reps de partida de cada série com base no que você já faz. Alterar a carga
+              não muda essas reps. Ao reduzir as séries, as últimas são retiradas do plano.
+            </p>
+          } @else {
+            <div class="actions" role="group" aria-label="Origem do exercício">
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-pressed]="form.controls.mode.value === 'existing'"
+                [disabled]="saving() || !availableExercises().length"
+                (click)="changeMode('existing')"
+              >
+                Do meu catálogo
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-pressed]="form.controls.mode.value === 'new'"
+                [disabled]="saving()"
+                (click)="changeMode('new')"
+              >
+                Novo exercício
+              </button>
+            </div>
+            @if (form.controls.mode.value === 'existing') {
+              <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+                <mat-label>Exercício do catálogo</mat-label>
+                <mat-select
+                  formControlName="exerciseId"
+                  [errorStateMatcher]="exerciseError"
+                  (selectionChange)="selectExercise($event.value)"
+                  placeholder="Selecione um exercício"
+                  [attr.aria-required]="true"
+                >
+                  @for (exercise of availableExercises(); track exercise.id) {
+                    <mat-option [value]="exercise.id"
+                      >{{ exercise.name }} · {{ units[exercise.loadUnit] }} ·
+                      {{ conventions[exercise.loadConvention] }}</mat-option
+                    >
+                  }
+                </mat-select>
+                <mat-error>Selecione um exercício do catálogo.</mat-error>
+              </mat-form-field>
+            } @else {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Nome do exercício</mat-label>
+                <input
+                  matInput
+                  id="exercise-name"
+                  formControlName="name"
+                  [errorStateMatcher]="nameError"
+                  maxlength="120"
+                  [attr.aria-required]="true"
+                />
+                <mat-error>Informe um nome com até 120 caracteres.</mat-error>
+              </mat-form-field>
+              <div class="form-grid">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Unidade da carga</mat-label>
+                  <mat-select formControlName="unit">
+                    <mat-option value="KG">kg</mat-option>
+                    <mat-option value="LBS">lbs</mat-option>
+                    <mat-option value="PLATES">Placas</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Como registrar a carga</mat-label>
+                  <mat-select formControlName="convention">
+                    @if (form.controls.unit.value !== 'PLATES') {
+                      <mat-option value="PER_DUMBBELL">Por halter</mat-option>
+                      <mat-option value="TOTAL_BARBELL">Total da barra</mat-option>
+                    }
+                    <mat-option value="MACHINE_DISPLAY">Valor indicado na máquina</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <p class="hint">
+                O exercício fica no seu catálogo e pode ser usado em outros perfis. Use sempre a
+                mesma unidade e forma de medir. Progressão manual nesta etapa.
+              </p>
+            }
+          }
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Séries</mat-label>
+            <input
+              matInput
+              id="number-of-sets"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="10"
+              step="1"
+              formControlName="numberOfSets"
+              required
+            />
+            <mat-error>Informe um número inteiro de 1 a 10.</mat-error>
+          </mat-form-field>
+          <div class="form-grid">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Reps mínimas</mat-label>
+              <input
+                matInput
+                id="min-reps"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="100"
+                step="1"
+                formControlName="minReps"
+                required
+              />
+              <mat-error>Informe um número inteiro de 1 a 100.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Reps máximas</mat-label>
+              <input
+                matInput
+                id="max-reps"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="100"
+                step="1"
+                formControlName="maxReps"
+                [errorStateMatcher]="rangeError"
+                required
+              />
+              @if (form.hasError('repRange')) {
+                <mat-error>As reps máximas devem ser iguais ou maiores que as mínimas.</mat-error>
+              } @else {
+                <mat-error>Informe um número inteiro de 1 a 100.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+          <fieldset class="series-targets" formArrayName="plannedReps">
+            <legend>Reps de partida por série</legend>
+            <p class="hint">
+              Já treina este exercício? Informe suas reps atuais como ponto de partida. São metas
+              para o próximo treino, não séries já concluídas.
+            </p>
+            <div class="form-grid">
+              @for (
+                control of form.controls.plannedReps.controls;
+                track control;
+                let index = $index
+              ) {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Série {{ index + 1 }}</mat-label>
+                  <input
+                    matInput
+                    [id]="'set-reps-' + index"
+                    type="number"
+                    inputmode="numeric"
+                    [min]="form.controls.minReps.value"
+                    [max]="form.controls.maxReps.value"
+                    step="1"
+                    [formControlName]="index"
+                    required
+                  />
+                  <mat-error
+                    >Use reps inteiras de {{ form.controls.minReps.value }} a
+                    {{ form.controls.maxReps.value }}.</mat-error
+                  >
+                </mat-form-field>
+              }
+            </div>
+          </fieldset>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Carga planejada ({{ units[form.controls.unit.value] }})</mat-label>
+            <input
+              matInput
+              id="planned-load"
+              type="number"
+              [attr.inputmode]="form.controls.unit.value === 'PLATES' ? 'numeric' : 'decimal'"
+              min="0"
+              max="999999.999"
+              [step]="form.controls.unit.value === 'PLATES' ? 1 : 0.001"
+              formControlName="plannedLoad"
+              [errorStateMatcher]="loadError"
+              required
+            />
+            <mat-hint
+              >{{ conventions[form.controls.convention.value] }}. Zero é permitido.</mat-hint
+            >
+            <mat-error
+              >Use carga de 0 a 999999,999, com até 3 casas decimais. Placas devem ser
+              inteiras.</mat-error
+            >
+          </mat-form-field>
+          <div class="actions">
+            <button mat-flat-button type="submit" [disabled]="saving()">
+              {{
+                saving()
+                  ? 'Salvando...'
+                  : editingPlan()
+                    ? 'Salvar planejamento'
+                    : 'Adicionar ao treino'
+              }}
+            </button>
+            <button mat-button type="button" [disabled]="saving()" (click)="editing.set(false)">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (!profile.exercises.length && !editing()) {
+        <section class="empty-state">
+          <h2>Quais exercícios você vai fazer?</h2>
+          <p>Adicione o primeiro exercício deste treino.</p>
+        </section>
+      }
+      <ol class="exercise-list" aria-label="Exercícios na ordem do treino">
+        @for (plan of profile.exercises; track plan.id; let index = $index) {
+          <li>
+            <div class="exercise-heading">
+              <span class="position" aria-hidden="true">{{ index + 1 }}</span>
+              <h2>{{ plan.name }}</h2>
+            </div>
+            <p>
+              {{ plan.plannedReps.length }}
+              {{ plan.plannedReps.length === 1 ? 'série' : 'séries' }} · {{ plan.minReps }}–{{
+                plan.maxReps
+              }}
+              reps · {{ plan.plannedLoad }}
+              {{ units[plan.loadUnit] }}
+            </p>
+            <p class="hint">
+              {{ conventions[plan.loadConvention] }} · Metas:
+              {{ plan.plannedReps.join(' / ') }} reps
+            </p>
+            <div class="exercise-actions">
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving() || editing() || renaming() || creatingChild()"
+                [attr.aria-label]="'Editar ' + plan.name"
+                (click)="openEditor(plan)"
+              >
+                Editar
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving() || editing() || renaming() || creatingChild()"
+                [attr.aria-label]="'Remover ' + plan.name"
+                (click)="removing.set(plan.id)"
+              >
+                Remover
+              </button>
+              <div class="order-actions">
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="saving() || editing() || renaming() || creatingChild() || index === 0"
+                  [attr.aria-label]="'Mover ' + plan.name + ' para cima'"
+                  (click)="move(plan, -1)"
+                >
+                  <span aria-hidden="true">↑</span>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="
+                    saving() ||
+                    editing() ||
+                    renaming() ||
+                    creatingChild() ||
+                    index === profile.exercises.length - 1
+                  "
+                  [attr.aria-label]="'Mover ' + plan.name + ' para baixo'"
+                  (click)="move(plan, 1)"
+                >
+                  <span aria-hidden="true">↓</span>
+                </button>
+              </div>
+            </div>
+            @if (removing() === plan.id) {
+              <div
+                class="confirmation"
+                role="group"
+                [attr.aria-label]="'Confirmar remoção de ' + plan.name"
+              >
+                <p>
+                  Remover {{ plan.name }} deste {{ profile.parentId ? 'treino' : 'perfil' }}? O
+                  exercício continua no catálogo e o histórico não é apagado.
+                </p>
+                <div class="actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="remove(plan)"
+                  >
+                    Confirmar remoção
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="saving()"
+                    (click)="removing.set(null)"
+                  >
+                    Manter exercício
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    }
+  }
+</main>

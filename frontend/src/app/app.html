@@ -1,35 +1,77 @@
-<main>
-  <p class="eyebrow">AMBIENTE DE DESENVOLVIMENTO</p>
-  <h1>RepRumo</h1>
-  <p class="intro">Angular + Spring Boot + PostgreSQL</p>
-
-  <section aria-label="Status dos servicos">
-    <article>
-      <h2>Frontend</h2>
-      <p class="status online">Angular em execucao</p>
-      <code>localhost:4200</code>
-    </article>
-    <article>
-      <h2>Backend e banco</h2>
-      <div aria-live="polite">
-        @switch (apiState()) {
-          @case ('loading') {
-            <p class="status">Verificando conexao...</p>
-          }
-          @case ('online') {
-            <p class="status online">API e PostgreSQL conectados</p>
-          }
-          @case ('offline') {
-            <p class="status offline" role="alert">
-              API ou banco indisponivel. Confira o backend na porta 8080 e recarregue a pagina.
-            </p>
-          }
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+<header class="app-header">
+  <a class="brand" routerLink="/" aria-label="RepRumo - início">
+    <img class="brand-mark" src="favicon.svg" alt="" width="30" height="30" />
+    RepRumo
+  </a>
+  <button
+    mat-icon-button
+    class="theme-trigger"
+    type="button"
+    [matMenuTriggerFor]="themeMenu"
+    [attr.aria-label]="'Tema: ' + themeLabels[theme.preference()]"
+    [attr.aria-describedby]="theme.error() ? 'theme-warning' : null"
+    [matTooltip]="'Tema: ' + themeLabels[theme.preference()]"
+  >
+    <svg class="theme-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      @switch (theme.preference()) {
+        @case ('light') {
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
         }
-      </div>
-      <code>localhost:8080</code>
-    </article>
-  </section>
-
-  <p>As migracoes do banco sao executadas pelo Flyway ao iniciar o backend.</p>
-</main>
-<router-outlet />
+        @case ('dark') {
+          <path d="M20.8 13A9 9 0 0 1 11 3.2a9 9 0 1 0 9.8 9.8Z" />
+        }
+        @default {
+          <rect x="3" y="4" width="18" height="13" rx="2" />
+          <path d="M8 21h8m-4-4v4" />
+        }
+      }
+    </svg>
+  </button>
+  <mat-menu #themeMenu="matMenu" xPosition="before">
+    @for (option of themeOptions; track option) {
+      <button
+        mat-menu-item
+        role="menuitemradio"
+        [attr.aria-checked]="theme.preference() === option"
+        (click)="theme.setPreference(option)"
+      >
+        <span class="theme-option">
+          {{ themeLabels[option] }}
+          @if (theme.preference() === option) {
+            <svg class="theme-check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          }
+        </span>
+      </button>
+    }
+  </mat-menu>
+  <nav aria-label="Navegação principal">
+    @if (auth.user()) {
+      <a routerLink="/inicio" routerLinkActive="active" ariaCurrentWhenActive="page">Início</a>
+      <button mat-button type="button" (click)="auth.logout()">Sair</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
+      <a routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page">
+        Criar conta
+      </a>
+    }
+  </nav>
+</header>
+@if (theme.error()) {
+  <p id="theme-warning" class="theme-warning" role="status">{{ theme.error() }}</p>
+}
+<div id="main-content" tabindex="-1">
+  <router-outlet />
+</div>
+<footer class="app-footer">
+  <span>RepRumo · Seu registro de treino.</span>
+  <a routerLink="/status" routerLinkActive="active" ariaCurrentWhenActive="page">
+    Status da API
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.5" />
+    </svg>
+  </a>
+</footer>
