@@ -31,4 +31,18 @@ public class UserRepository {
 				""", (rs, row) -> new User(rs.getObject("id", UUID.class), rs.getString("name"),
 				rs.getString("email"), rs.getTimestamp("created_at").toInstant()), id).stream().findFirst();
 	}
+
+	Optional<Credentials> findCredentialsByEmail(String email) {
+		return jdbc.query("""
+				SELECT id, password_hash FROM reprumo.app_user WHERE email = ?
+				""", (rs, row) -> new Credentials(rs.getObject("id", UUID.class),
+				rs.getString("password_hash")), email).stream().findFirst();
+	}
+
+	record Credentials(UUID userId, String passwordHash) {
+		@Override
+		public String toString() {
+			return "Credentials[REDACTED]";
+		}
+	}
 }

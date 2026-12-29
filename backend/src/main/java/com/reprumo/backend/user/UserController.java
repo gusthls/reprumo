@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/users")
-@Tag(name = "Users", description = "User registration. Login and access tokens are outside this API's current scope.")
+@Tag(name = "Users", description = "User registration.")
 public class UserController {
 
 	private final UserService service;
