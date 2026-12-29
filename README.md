@@ -113,6 +113,10 @@ A quarta, `V4__create_workout_management.sql`, adiciona propriedade dos exercici
 rotinas, sessoes e historico de progressao. Exercicios legados sem proprietario
 sao preservados, mas nao ficam acessiveis pela API; nao sao atribuidos
 automaticamente a nenhum usuario.
+A quinta, `V5__add_routine_hierarchy.sql`, vincula treinos a perfis,
+sempre do mesmo usuario. Os perfis existentes continuam na raiz,
+com seus nomes, exercicios e metas preservados. Reinicie o backend para
+o Flyway aplicar a migracao; nao e necessario apagar ou recriar o banco.
 Nas proximas migracoes, incremente a versao e qualifique as tabelas com
 `reprumo.nome_da_tabela`.
 
@@ -233,9 +237,9 @@ para conferir a mensagem de indisponibilidade. Nao use dados reais nos testes.
 - `/` leva para `/inicio`. Visitantes de `/inicio` sao encaminhados para `/login`;
   usuarios autenticados que acessam `/login` ou `/cadastro` voltam para `/inicio`.
   `/status` permanece publico. Rotas desconhecidas passam pelo mesmo fluxo.
-- O inicio mostra nome e e-mail retornados pelo backend. E uma area autenticada
-  minima, nao uma tela de gestao de treinos: Configuracoes, Preferencias, edicao
-  de usuario e a interface de treinos ficam para as respectivas proximas etapas.
+- O inicio mostra nome e e-mail retornados pelo backend e oferece acesso a
+  Meus treinos (0008). Configuracoes, Preferencias, edicao de usuario e registro
+  de sessoes ficam para as respectivas proximas etapas.
 - O cabecalho alterna Entrar/Criar conta por Inicio/Sair. O seletor de tema e
   sua preferencia salva continuam disponiveis.
 - O interceptor envia Bearer apenas a URLs relativas `/api/...` privadas.
@@ -305,9 +309,73 @@ Sequencia planejada, uma branch por vez:
 
 1. `reprumo-0006-FrontendEnhancements`: favicon e temas.
 2. `reprumo-0007-AuthenticationIntegration`: sessao e fluxo com backend real.
-3. `reprumo-0008-UserSettings`: estrutura de Configuracoes apos o login.
-4. `reprumo-0009-UserPreferences`: tema e idiomas pt-BR, ingles e espanhol.
-5. `reprumo-0010-UserProfileManagement`: editar nome, e-mail e senha, sem foto.
+3. `reprumo-0008-WorkoutManagementFrontend`: perfis de treino e seus exercicios.
+
+O registro de sessoes de treino vem a seguir. Configuracoes, Preferencias
+(tema e idiomas pt-BR, ingles e espanhol) e edicao de nome, e-mail e senha,
+sem foto, foram adiados para priorizar o uso do treino. A numeracao das proximas
+branches sera definida ao iniciar cada etapa.
+
+## Frontend: perfis de treino e exercicios (0008)
+
+Apos entrar, use **Meus treinos** no inicio. `/treinos` lista os perfis principais e
+`/treinos/:id` mostra os treinos de um perfil ou os exercicios de um treino.
+As duas rotas exigem autenticacao
+e usam o interceptor existente; nao ha dados de treino em localStorage.
+
+- Novo perfil permite nome de ate 120 caracteres. Em branco, o backend gera
+  Perfil 1, Perfil 2 etc. O perfil pode ser renomeado depois.
+- Dentro de Impactus, por exemplo, use Novo treino para criar Push, Pull,
+  Legs, Upper e Lower, cada um com seus proprios exercicios. O nome interno
+  tambem e opcional: em branco, usa Treino 1, Treino 2 etc., numerados dentro
+  daquele perfil. O fluxo tem dois niveis: perfil (academia) e treino.
+  No perfil aparece apenas Novo treino; dentro de Push aparece Adicionar
+  exercicio, sem permitir criar outro treino dentro dele. O link de voltar
+  leva ao perfil.
+- Perfis existentes nao sao movidos automaticamente. Eles podem continuar
+  com exercicios diretos, exibidos em Exercicios cadastrados anteriormente,
+  com edicao e remocao preservadas, mas sem adicionar novos nessa tela.
+  Treinos de terceiro nivel criados antes desta regra tambem continuam
+  acessiveis como cadastros anteriores. Nada e apagado ou movido.
+  Os exercicios de um perfil nao sao herdados pelos filhos.
+  Mover ou excluir perfis nao faz parte desta etapa.
+- Dentro do treino, Adicionar exercicio permite selecionar um exercicio do
+  catalogo privado ou criar um novo. Exercicios ja associados nao aparecem nas
+  opcoes daquele treino. O mesmo exercicio pode ser usado em outros treinos.
+- Um novo exercicio recebe nome, unidade (kg, lbs ou placas) e convencao
+  (por halter, total da barra ou valor indicado na maquina). Placas exigem
+  contagem inteira e valor indicado na maquina. Unidade e convencao nao sao
+  alteradas ao reutilizar um exercicio.
+- O plano define de 1 a 10 series, reps minimas/maximas de 1 a 100, maximo
+  maior ou igual ao minimo e carga de 0 a 999999,999, com ate 3 casas decimais.
+  Zero e permitido. Em Reps de partida por serie, informe seus valores atuais,
+  como 11, 10 e 9, para comecar de onde ja esta. Cada valor deve ser inteiro e
+  estar dentro da faixa configurada. O minimo e apenas a sugestao para novas series.
+- Editar permite alterar o plano, nao a identidade do exercicio. As reps de
+  partida sao preservadas ao alterar carga ou faixa; valores fora da nova
+  faixa precisam ser corrigidos antes de salvar, sem ajuste silencioso.
+  Aumentar a quantidade acrescenta series sugeridas no minimo; reduzir remove
+  apenas as ultimas. Essas metas nao criam historico nem marcam series como concluidas.
+- As setas sobem ou descem um exercicio, enviando os IDs dos planos na nova
+  ordem. A tela so aplica alteracoes apos a confirmacao do servidor.
+- Remover pede confirmacao e tira o exercicio apenas do treino, sem excluir
+  o catalogo ou o historico. O backend permite no maximo 100 exercicios por treino.
+- Falhas de carregamento ou salvamento exibem mensagens e permitem atualizar.
+  Se a criacao do exercicio funcionar mas a associacao falhar, ele permanece
+  selecionado no catalogo para repetir apenas a associacao, sem criar outro.
+  Uma resposta perdida exige atualizar para conferir o que foi salvo.
+- Novos exercicios usam regra de progressao manual, sem sugerir nem aplicar
+  carga automaticamente. Regras existentes de exercicios reutilizados sao
+  preservadas. Configuracao de incrementos e registro de sessoes nao fazem
+  parte desta etapa; ainda nao ha botao para iniciar ou concluir treino.
+
+Para conferir com a API em execucao, entre, crie um perfil sem nome, abra e
+renomeie o perfil para Impactus. Crie Push dentro dele e abra esse treino.
+Adicione um exercicio novo e um do catalogo; confira os limites de series,
+reps e placas. Salve reps de partida como 11, 10 e 9, reabra o editor e
+confira que foram mantidas. Edite a carga, altere a ordem, cancele uma
+remocao e depois confirme. Saia e entre novamente para verificar a persistencia
+no backend. Use larguras de 320px e 390px e confira temas claro e escuro.
 
 ## Exercicios privados
 
@@ -420,8 +488,8 @@ Esta entrega e somente API; nao inclui telas no frontend.
 | GET | `/api/exercises` | Lista catalogo privado |
 | GET | `/api/exercises/{exerciseId}` | Consulta exercicio |
 | PUT | `/api/exercises/{exerciseId}` | Edita nome, descricao e regra; exige mesma unidade/convencao |
-| POST | `/api/routines` | Cria rotina (201); `{}` usa `Perfil N` |
-| GET | `/api/routines` | Lista rotinas e planos para os proximos treinos |
+| POST | `/api/routines` | Cria rotina (201); `{}` usa `Perfil N`; `{"name":"Push","parentId":"UUID"}` cria treino interno |
+| GET | `/api/routines` | Lista perfis raiz e seus planos; `?parentId=UUID` lista apenas filhos diretos desse perfil |
 | GET | `/api/routines/{routineId}` | Consulta plano atual e ordem dos exercicios |
 | PUT | `/api/routines/{routineId}` | Renomeia: `{"name":"Push"}` |
 | POST | `/api/routines/{routineId}/exercises` | Adiciona exercicio ao final da rotina (201) |
@@ -441,6 +509,12 @@ A ordem usa os IDs das associacoes (`planId`), nao os IDs do catalogo.
 Todos os IDs precisam pertencer aos respectivos recursos e ao usuario.
 Nao e permitido adicionar o mesmo exercicio duas vezes na mesma rotina.
 O limite tecnico e de 100 exercicios por rotina.
+As respostas de rotinas incluem `parentId` (`null` na raiz). O pai deve
+existir, pertencer ao mesmo usuario e estar na raiz (`parentId:null`); ele e
+definido apenas na criacao. Criar um treino dentro de outro retorna 400.
+O nome padrao de filhos sem nome e `Treino N`, contado entre irmaos.
+A API de planos diretos na raiz permanece compativel com clientes anteriores;
+o novo fluxo do frontend adiciona exercicios somente dentro de treinos.
 
 ### Planos, sessoes e progressao
 
@@ -448,6 +522,7 @@ O limite tecnico e de 100 exercicios por rotina.
   as minimas e 100. As reps reais aceitam de 0 a 100.
 - `plannedReps` e opcional: se omitido, todas as series comecam no minimo.
   Quando informado, deve conter uma meta por serie, dentro da faixa configurada.
+  O frontend sempre envia as reps de partida informadas no formulario.
 - Cargas entre 0 e 999999.999, com ate tres casas decimais em kg/lbs; placas
   exigem inteiros. A carga inicial e informada pelo usuario.
 - Uma sessao em andamento por rotina. Adicao/remocao, reordenacao e alteracao
