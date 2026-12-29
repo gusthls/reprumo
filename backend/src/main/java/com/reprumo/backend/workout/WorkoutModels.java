@@ -18,7 +18,8 @@ public final class WorkoutModels {
 
 	public enum ProgressionStatus { PENDING, CONFIRMED, SUPERSEDED }
 
-	public record Routine(UUID id, String name, Instant createdAt, Instant updatedAt, List<Plan> exercises) {
+	public record Routine(UUID id, String name, Instant createdAt, Instant updatedAt, List<Plan> exercises,
+			UUID parentId) {
 	}
 
 	public record Plan(UUID id, UUID exerciseId, String name, int position, LoadUnit loadUnit,
